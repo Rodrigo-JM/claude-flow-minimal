@@ -957,28 +957,52 @@ private buildClaudeCommand(
 ### Process Spawn Example
 
 ```typescript
-const process = spawn('claude', ['chat', '--prompt-file', promptFile], {
-  cwd: workingDirectory,
+// From claude-flow's actual implementation
+const command = this.buildClaudeCommand(task, agent, options);
+
+// Spawn the claude process
+const process = spawn(command.command, command.args, {
+  cwd: context.workingDirectory,
   env: {
     ...process.env,
-    CLAUDE_AGENT_ID: agentId,
-    CLAUDE_TASK_ID: taskId,
+    CLAUDE_TASK_ID: task.id.id,
+    CLAUDE_AGENT_ID: agent.id.id,
+    CLAUDE_SESSION_ID: sessionId,
+    CLAUDE_WORKING_DIR: context.workingDirectory,
   },
   stdio: ['pipe', 'pipe', 'pipe'],
-  detached: false,
 });
 
-// Handle output
+// If using stdin for prompt (for very long prompts)
+if (command.input) {
+  process.stdin.write(command.input);
+  process.stdin.end();
+}
+
+// Capture output
+let outputBuffer = '';
 process.stdout.on('data', (data) => {
-  console.log('Claude output:', data.toString());
+  outputBuffer += data.toString();
+});
+
+// Handle errors
+let errorBuffer = '';
+process.stderr.on('data', (data) => {
+  errorBuffer += data.toString();
 });
 
 // Handle completion
 process.on('exit', (code) => {
   if (code === 0) {
-    console.log('Task completed successfully');
+    // Parse and return the output
+    resolve({
+      success: true,
+      result: outputBuffer,
+      metadata: { exitCode: code }
+    });
   } else {
-    console.error('Task failed with exit code:', code);
+    // Handle failure
+    reject(new Error(`Claude process exited with code ${code}: ${errorBuffer}`));
   }
 });
 ```
