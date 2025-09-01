@@ -533,7 +533,7 @@ interface AgentExecutionResponse {
 export class MCPAgentServer {
   private server: Server;
   private agentLoader: AgentLoader;
-  private claudeClient: ClaudeAPIClient;
+  private claudeExecutor: ClaudeCLIExecutor;
   private activeExecutions: Map<string, AgentExecutionResponse> = new Map();
 
   constructor() {
@@ -543,8 +543,10 @@ export class MCPAgentServer {
     });
 
     this.agentLoader = new AgentLoader('.agents');
-    this.claudeClient = new ClaudeAPIClient({
-      apiKey: process.env.ANTHROPIC_API_KEY!,
+    this.claudeExecutor = new ClaudeCLIExecutor({
+      claudePath: process.env.CLAUDE_CLI_PATH || 'claude',
+      workingDirectory: process.cwd(),
+      tempDirectory: '/tmp/claude-agents',
     });
 
     this.setupTools();
