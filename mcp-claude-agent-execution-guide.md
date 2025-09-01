@@ -507,7 +507,7 @@ Create the MCP server that handles agent execution requests:
 import { Server } from '@modelcontextprotocol/sdk/server';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio';
 import { AgentLoader } from './agent-loader';
-import { ClaudeAPIClient } from './claude-client';
+import { ClaudeCLIExecutor } from './claude-executor';
 
 interface AgentExecutionRequest {
   agentType?: string;  // Specific agent to use
