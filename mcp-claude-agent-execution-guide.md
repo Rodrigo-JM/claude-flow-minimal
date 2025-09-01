@@ -293,11 +293,14 @@ export class ClaudeCLIExecutor {
     const startTime = Date.now();
 
     try {
-      // Create a temporary prompt file
-      const promptFile = this.createPromptFile(prompt, agentContext, executionId);
+      // Combine agent context with prompt
+      let fullPrompt = prompt;
+      if (agentContext) {
+        fullPrompt = `${agentContext}\n\n---\n\n${prompt}`;
+      }
       
-      // Build Claude command
-      const args = this.buildClaudeArgs(promptFile, metadata);
+      // Build Claude command args
+      const args = this.buildClaudeArgs(fullPrompt, metadata);
       
       // Spawn Claude process
       const result = await this.spawnClaudeProcess(executionId, args);
