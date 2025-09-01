@@ -11,18 +11,29 @@
 
 ## Architecture Overview
 
-The MCP-to-Claude agent execution system enables MCP servers to spawn specialized Claude instances that execute specific tasks with predefined agent prompts and configurations. This architecture is based on claude-flow's implementation.
+The MCP-to-Claude agent execution system enables MCP servers to spawn specialized Claude instances via the Claude Code CLI that execute specific tasks with predefined agent prompts and configurations. This architecture is based on claude-flow's implementation.
 
 ### Flow Diagram
 ```
-MCP Client → MCP Request → MCP Server → Agent Loader → Claude API → Response → MCP Client
+MCP Client → MCP Request → MCP Server → Agent Loader → Claude CLI Process → Response → MCP Client
                                 ↓
                           Agent Selection
                                 ↓
                           Prompt Loading
                                 ↓
                           Context Building
+                                ↓
+                          CLI Process Spawn
 ```
+
+### Important Note: CLI vs API
+
+**Claude-flow does NOT use the Claude API directly**. Instead, it spawns Claude Code CLI processes. This approach:
+
+1. **Uses Local Claude Installation**: Leverages the installed Claude Code CLI
+2. **Process-Based Execution**: Each agent task spawns a new CLI process
+3. **File-Based Communication**: Prompts are written to temporary files
+4. **Process Management**: Tracks and manages multiple Claude processes
 
 ### Key Concepts
 
