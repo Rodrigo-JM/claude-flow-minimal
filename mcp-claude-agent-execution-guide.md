@@ -869,23 +869,29 @@ private async* streamAgentExecution(
 
 ### Understanding Claude Code CLI Commands
 
-The actual Claude Code CLI invocation typically looks like:
+The actual Claude Code CLI invocation from claude-flow uses the `-p` flag for non-interactive prompt execution:
 
 ```bash
-# Basic execution
-claude chat --prompt "Your task here"
+# Basic execution with prompt
+claude -p "Your task here"
 
-# With file input
-claude chat --prompt-file /tmp/prompt.md
-
-# With specific model
-claude chat --model claude-3-opus-20240229 --prompt "Task"
+# With model selection
+claude -p "Task" --model claude-3-5-sonnet-20241022
 
 # With temperature
-claude chat --temperature 0.7 --prompt "Task"
+claude -p "Task" --temperature 0.7
 
-# Streaming output
-claude chat --stream --prompt "Task"
+# With max tokens
+claude -p "Task" --max-tokens 4096
+
+# With allowed tools
+claude -p "Task" --allowedTools "Bash,Edit,Read"
+
+# Skip permissions (for automated execution)
+claude -p "Task" --dangerously-skip-permissions
+
+# With output format
+claude -p "Task" --output-format json
 ```
 
 ### Real-World Example from claude-flow
