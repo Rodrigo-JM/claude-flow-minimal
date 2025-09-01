@@ -710,22 +710,17 @@ export class MCPAgentServer {
   private async executeAgentTask(
     agent: AgentDefinition,
     request: AgentExecutionRequest
-  ): Promise<ClaudeResponse> {
-    // Build the prompt with agent context
-    const systemPrompt = agent.content || `You are ${agent.description}`;
+  ): Promise<ClaudeExecutionResult> {
+    // Build the agent context from the agent definition
+    const agentContext = agent.content || `You are ${agent.description}`;
     
-    // Construct messages
-    const messages: ClaudeMessage[] = [
-      {
-        role: 'user',
-        content: this.buildTaskPrompt(request.task, request.context),
-      },
-    ];
+    // Build the task prompt
+    const taskPrompt = this.buildTaskPrompt(request.task, request.context);
 
-    // Execute with Claude API
-    return await this.claudeClient.sendMessage(
-      messages,
-      systemPrompt,
+    // Execute with Claude CLI
+    return await this.claudeExecutor.executeWithPrompt(
+      taskPrompt,
+      agentContext,
       agent.metadata
     );
   }
