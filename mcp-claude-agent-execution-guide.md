@@ -896,45 +896,61 @@ claude -p "Task" --output-format json
 
 ### Real-World Example from claude-flow
 
-Based on the actual implementation, here's how claude-flow builds the command:
+Based on the actual implementation in claude-flow's executor.ts, here's how the command is built:
 
 ```typescript
-private buildClaudeCommand(options: ClaudeSpawnOptions): {
-  executable: string;
-  args: string[];
-} {
-  const executable = 'claude';  // or path to claude binary
+private buildClaudeCommand(
+  task: TaskDefinition,
+  agent: AgentState,
+  options: ClaudeExecutionOptions
+): ClaudeCommand {
   const args: string[] = [];
-  
-  // Main command
-  args.push('chat');
-  
-  // Add the prompt via stdin or file
-  if (options.promptFile) {
-    args.push('--prompt-file', options.promptFile);
+  let input = '';
+
+  // Build comprehensive prompt from task and agent context
+  const prompt = this.buildClaudePrompt(task, agent);
+
+  if (options.useStdin) {
+    // Send prompt via stdin (for very long prompts)
+    input = prompt;
+  } else {
+    // Send prompt as argument (default)
+    args.push('-p', prompt);
   }
-  
-  // Model selection
+
+  // Add tools if needed
+  if (task.requirements.tools.length > 0) {
+    args.push('--allowedTools', task.requirements.tools.join(','));
+  }
+
+  // Add model if specified
   if (options.model) {
     args.push('--model', options.model);
   }
-  
-  // Temperature
-  if (options.temperature !== undefined) {
-    args.push('--temperature', String(options.temperature));
-  }
-  
-  // Max tokens
+
+  // Add max tokens if specified
   if (options.maxTokens) {
-    args.push('--max-tokens', String(options.maxTokens));
+    args.push('--max-tokens', options.maxTokens.toString());
   }
-  
-  // Working directory for context
-  if (options.workingDirectory) {
-    args.push('--working-dir', options.workingDirectory);
+
+  // Add temperature if specified
+  if (options.temperature !== undefined) {
+    args.push('--temperature', options.temperature.toString());
   }
-  
-  return { executable, args };
+
+  // CRITICAL: Skip permissions check for automated swarm execution
+  args.push('--dangerously-skip-permissions');
+
+  // Add output format for parsing
+  if (options.outputFormat) {
+    args.push('--output-format', options.outputFormat);
+  }
+
+  return {
+    command: options.claudePath || 'claude',
+    args,
+    input  // Will be piped to stdin if useStdin is true
+  };
 }
 ```
 
