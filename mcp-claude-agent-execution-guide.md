@@ -967,12 +967,13 @@ process.on('exit', (code) => {
 
 ```json
 {
-  "name": "mcp-agent-executor",
+  "name": "mcp-claude-agent-executor",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "start": "node --loader ts-node/esm src/index.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "test": "echo 'Ensure claude CLI is installed: claude --version'"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.5.0",
@@ -983,8 +984,10 @@ process.on('exit', (code) => {
     "@types/node": "^20.10.0",
     "ts-node": "^10.9.1",
     "typescript": "^5.3.0"
+  },
+  "requirements": {
+    "claude-cli": "Requires Claude Code CLI to be installed and accessible in PATH"
   }
-}
 ```
 
 ### Directory Structure
