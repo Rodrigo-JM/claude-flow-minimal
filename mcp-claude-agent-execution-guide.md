@@ -228,100 +228,272 @@ export class AgentLoader {
 }
 ```
 
-### Step 2: Claude API Client
+### Step 2: Claude CLI Executor
 
-Implement a Claude API client that can execute prompts with agent context:
+Implement a Claude CLI executor that spawns Claude Code processes with agent context:
 
 ```typescript
-// claude-client.ts
+// claude-executor.ts
+import { spawn, ChildProcess } from 'child_process';
+import { writeFileSync, mkdirSync, readFileSync } from 'fs';
+import { join } from 'path';
+import { randomBytes } from 'crypto';
+
 export interface ClaudeConfig {
-  apiKey: string;
-  apiUrl?: string;
-  model?: string;
-  temperature?: number;
-  maxTokens?: number;
+  claudePath?: string;  // Path to claude CLI executable
+  workingDirectory?: string;
+  tempDirectory?: string;
   timeout?: number;
+  environment?: Record<string, string>;
 }
 
-export interface ClaudeMessage {
-  role: 'user' | 'assistant' | 'system';
-  content: string;
+export interface ClaudeExecutionResult {
+  success: boolean;
+  output?: string;
+  error?: string;
+  exitCode?: number;
+  duration?: number;
+  processId?: number;
 }
 
-export interface ClaudeResponse {
-  id: string;
-  content: string;
-  model: string;
-  usage: {
-    input_tokens: number;
-    output_tokens: number;
-  };
-}
-
-export class ClaudeAPIClient {
+export class ClaudeCLIExecutor {
   private config: ClaudeConfig;
+  private processes: Map<string, ChildProcess> = new Map();
 
   constructor(config: ClaudeConfig) {
     this.config = {
-      apiUrl: 'https://api.anthropic.com/v1/messages',
-      model: 'claude-3-sonnet-20240229',
-      temperature: 0.7,
-      maxTokens: 4096,
-      timeout: 60000,
+      claudePath: 'claude', // Assumes claude is in PATH
+      workingDirectory: process.cwd(),
+      tempDirectory: '/tmp/claude-agents',
+      timeout: 300000, // 5 minutes default
       ...config,
     };
+
+    // Ensure temp directory exists
+    mkdirSync(this.config.tempDirectory!, { recursive: true });
   }
 
-  async sendMessage(
-    messages: ClaudeMessage[],
-    systemPrompt?: string,
+  async executeWithPrompt(
+    prompt: string,
+    agentContext?: string,
     metadata?: any
-  ): Promise<ClaudeResponse> {
-    const requestBody = {
-      model: metadata?.model || this.config.model,
-      messages,
-      system: systemPrompt,
-      max_tokens: metadata?.maxTokens || this.config.maxTokens,
-      temperature: metadata?.temperature ?? this.config.temperature,
-    };
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.config.timeout!);
+  ): Promise<ClaudeExecutionResult> {
+    const executionId = randomBytes(8).toString('hex');
+    const startTime = Date.now();
 
     try {
-      const response = await fetch(this.config.apiUrl!, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': this.config.apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify(requestBody),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error(`Claude API error: ${response.status} ${response.statusText}`);
-      }
-
-      const data = await response.json();
+      // Create a temporary prompt file
+      const promptFile = this.createPromptFile(prompt, agentContext, executionId);
+      
+      // Build Claude command
+      const args = this.buildClaudeArgs(promptFile, metadata);
+      
+      // Spawn Claude process
+      const result = await this.spawnClaudeProcess(executionId, args);
       
       return {
-        id: data.id,
-        content: data.content[0].text,
-        model: data.model,
-        usage: data.usage,
+        success: result.exitCode === 0,
+        output: result.output,
+        error: result.error,
+        exitCode: result.exitCode,
+        duration: Date.now() - startTime,
+        processId: result.processId,
       };
     } catch (error) {
-      clearTimeout(timeoutId);
-      
-      if (error.name === 'AbortError') {
-        throw new Error('Claude API request timeout');
-      }
-      throw error;
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+        duration: Date.now() - startTime,
+      };
     }
+  }
+
+  private createPromptFile(
+    prompt: string,
+    agentContext?: string,
+    executionId?: string
+  ): string {
+    const fileName = `prompt-${executionId || Date.now()}.md`;
+    const filePath = join(this.config.tempDirectory!, fileName);
+    
+    // Combine agent context with prompt
+    let fullPrompt = '';
+    
+    if (agentContext) {
+      fullPrompt += `# Agent Context\n\n${agentContext}\n\n---\n\n`;
+    }
+    
+    fullPrompt += `# Task\n\n${prompt}`;
+    
+    writeFileSync(filePath, fullPrompt, 'utf-8');
+    return filePath;
+  }
+
+  private buildClaudeArgs(promptFile: string, metadata?: any): string[] {
+    const args: string[] = [];
+    
+    // Basic command structure for Claude Code
+    args.push('chat');  // or appropriate claude subcommand
+    
+    // Add prompt file
+    args.push('--prompt-file', promptFile);
+    
+    // Add optional parameters
+    if (metadata?.model) {
+      args.push('--model', metadata.model);
+    }
+    
+    if (metadata?.temperature !== undefined) {
+      args.push('--temperature', String(metadata.temperature));
+    }
+    
+    if (metadata?.maxTokens) {
+      args.push('--max-tokens', String(metadata.maxTokens));
+    }
+    
+    // Output format
+    args.push('--format', 'json');  // or 'text' based on needs
+    
+    return args;
+  }
+
+  private async spawnClaudeProcess(
+    executionId: string,
+    args: string[]
+  ): Promise<{
+    output?: string;
+    error?: string;
+    exitCode?: number;
+    processId?: number;
+  }> {
+    return new Promise((resolve, reject) => {
+      const process = spawn(this.config.claudePath!, args, {
+        cwd: this.config.workingDirectory,
+        env: {
+          ...process.env,
+          ...this.config.environment,
+        },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+
+      if (!process.pid) {
+        reject(new Error('Failed to spawn Claude process'));
+        return;
+      }
+
+      this.processes.set(executionId, process);
+
+      let stdout = '';
+      let stderr = '';
+
+      // Set timeout
+      const timeout = setTimeout(() => {
+        process.kill('SIGTERM');
+        reject(new Error(`Claude process timeout after ${this.config.timeout}ms`));
+      }, this.config.timeout!);
+
+      process.stdout?.on('data', (data) => {
+        stdout += data.toString();
+      });
+
+      process.stderr?.on('data', (data) => {
+        stderr += data.toString();
+      });
+
+      process.on('error', (error) => {
+        clearTimeout(timeout);
+        this.processes.delete(executionId);
+        reject(error);
+      });
+
+      process.on('exit', (code) => {
+        clearTimeout(timeout);
+        this.processes.delete(executionId);
+        
+        resolve({
+          output: stdout.trim(),
+          error: stderr.trim() || undefined,
+          exitCode: code ?? undefined,
+          processId: process.pid,
+        });
+      });
+    });
+  }
+
+  async executeStreaming(
+    prompt: string,
+    agentContext?: string,
+    onChunk?: (chunk: string) => void
+  ): Promise<ClaudeExecutionResult> {
+    const executionId = randomBytes(8).toString('hex');
+    const startTime = Date.now();
+    
+    try {
+      const promptFile = this.createPromptFile(prompt, agentContext, executionId);
+      const args = this.buildClaudeArgs(promptFile, { stream: true });
+      
+      return new Promise((resolve, reject) => {
+        const process = spawn(this.config.claudePath!, args, {
+          cwd: this.config.workingDirectory,
+          env: {
+            ...process.env,
+            ...this.config.environment,
+          },
+        });
+
+        if (!process.pid) {
+          reject(new Error('Failed to spawn Claude process'));
+          return;
+        }
+
+        this.processes.set(executionId, process);
+        let fullOutput = '';
+
+        process.stdout?.on('data', (data) => {
+          const chunk = data.toString();
+          fullOutput += chunk;
+          if (onChunk) {
+            onChunk(chunk);
+          }
+        });
+
+        process.on('exit', (code) => {
+          this.processes.delete(executionId);
+          resolve({
+            success: code === 0,
+            output: fullOutput,
+            exitCode: code ?? undefined,
+            duration: Date.now() - startTime,
+            processId: process.pid,
+          });
+        });
+
+        process.on('error', (error) => {
+          this.processes.delete(executionId);
+          reject(error);
+        });
+      });
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+        duration: Date.now() - startTime,
+      };
+    }
+  }
+
+  killProcess(executionId: string): boolean {
+    const process = this.processes.get(executionId);
+    if (process && !process.killed) {
+      process.kill('SIGTERM');
+      this.processes.delete(executionId);
+      return true;
+    }
+    return false;
+  }
+
+  getAllActiveProcesses(): string[] {
+    return Array.from(this.processes.keys());
   }
 }
 ```
