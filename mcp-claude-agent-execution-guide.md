@@ -1246,19 +1246,43 @@ class RateLimiter {
 4. **Audit Logging**: Log all agent executions for security monitoring
 5. **Sandboxing**: Run agents in isolated environments when possible
 
+## Key Differences: CLI vs API Approach
+
+### Advantages of CLI Approach (claude-flow's method)
+
+1. **No API Key Required**: Uses local Claude Code installation
+2. **Process Isolation**: Each task runs in isolated process
+3. **Native Claude Features**: Access to all Claude Code CLI features
+4. **Local Execution**: No network latency for API calls
+5. **Better for Development**: Integrates with developer workflows
+
+### Disadvantages
+
+1. **Resource Intensive**: Spawning processes has overhead
+2. **Requires Installation**: Claude Code must be installed locally
+3. **Platform Dependent**: CLI behavior may vary across platforms
+4. **Output Parsing**: Need to parse CLI output vs structured API responses
+
+### When to Use Which
+
+- **Use CLI (like claude-flow)**: Development environments, local tools, when Claude Code is already installed
+- **Use API**: Production servers, cloud deployments, when you need structured responses
+
 ## Conclusion
 
-This implementation provides a robust system for executing Claude agents through MCP requests. The key advantages are:
+This implementation guide shows how to replicate claude-flow's MCP-to-Claude agent execution system using the Claude Code CLI. The key insights are:
 
-- **Dynamic Agent Loading**: Agents can be added/modified without code changes
-- **Intelligent Selection**: Automatic agent selection based on task requirements
+- **Process-Based Architecture**: Each agent task spawns a new Claude CLI process
+- **File-Based Communication**: Prompts are written to temp files and passed via `--prompt-file`
+- **Dynamic Agent Loading**: Agents are loaded from markdown files at runtime
 - **Flexible Response Patterns**: Support for both sync and async execution
-- **Scalable Architecture**: Can handle multiple concurrent executions
-- **Error Resilience**: Built-in retry and error handling mechanisms
+- **Process Management**: Careful tracking of spawned processes with timeouts
 
-The system can be extended with additional features like:
-- Agent chaining for complex workflows
-- Result persistence and history
-- Advanced caching strategies
-- Multi-model support (GPT, Gemini, etc.)
-- WebSocket support for real-time updates
+The system demonstrates how to:
+1. Load agent definitions dynamically from markdown files
+2. Select appropriate agents based on task requirements
+3. Spawn Claude CLI processes with agent context
+4. Handle both synchronous and asynchronous execution patterns
+5. Manage process lifecycle and cleanup
+
+This approach is particularly suitable for development tools and local automation where Claude Code is already part of the workflow.
