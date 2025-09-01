@@ -677,11 +677,12 @@ export class MCPAgentServer {
       // Synchronous execution - wait for completion
       try {
         const result = await this.executeAgentTask(agent, request);
-        execution.status = 'completed';
-        execution.result = result.content;
+        execution.status = result.success ? 'completed' : 'failed';
+        execution.result = result.output;
+        execution.error = result.error;
         execution.metadata = {
-          tokensUsed: result.usage.input_tokens + result.usage.output_tokens,
-          model: result.model,
+          duration: result.duration,
+          processId: result.processId,
         };
       } catch (error) {
         execution.status = 'failed';
