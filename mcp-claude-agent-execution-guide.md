@@ -872,6 +872,15 @@ private async* streamAgentExecution(
 
 ## Claude Code CLI Integration
 
+### Key Discovery: How claude-flow Actually Works
+
+After thorough investigation of the claude-flow codebase, here are the actual implementation details:
+
+1. **CLI Binary**: Uses the `claude` command (Claude Code CLI)
+2. **Non-Interactive Mode**: Uses the `-p` flag for prompt execution
+3. **Permissions**: Always adds `--dangerously-skip-permissions` for automation
+4. **Process Management**: Spawns individual processes for each agent task
+
 ### Understanding Claude Code CLI Commands
 
 The actual Claude Code CLI invocation from claude-flow uses the `-p` flag for non-interactive prompt execution:
@@ -1010,6 +1019,74 @@ process.on('exit', (code) => {
     reject(new Error(`Claude process exited with code ${code}: ${errorBuffer}`));
   }
 });
+```
+
+## Prompt Handling Strategies
+
+### Two Approaches for Prompt Delivery
+
+claude-flow uses two strategies depending on prompt size:
+
+#### 1. Command Line Argument (Default)
+For normal-sized prompts, pass directly as argument:
+```bash
+claude -p "Your prompt here" --model claude-3-5-sonnet-20241022
+```
+
+#### 2. Standard Input (Large Prompts)
+For very large prompts, pipe via stdin:
+```bash
+echo "Very long prompt..." | claude --model claude-3-5-sonnet-20241022
+```
+
+In code:
+```typescript
+if (options.useStdin) {
+  // Don't add -p flag, pipe to stdin instead
+  process.stdin.write(prompt);
+  process.stdin.end();
+} else {
+  // Add prompt as -p argument
+  args.push('-p', prompt);
+}
+```
+
+### Building Agent Context Prompts
+
+claude-flow constructs comprehensive prompts that include:
+
+```typescript
+function buildClaudePrompt(task: TaskDefinition, agent: AgentState): string {
+  return `
+AGENT: ${agent.name}
+Type: ${agent.type}
+Capabilities: ${agent.capabilities.join(', ')}
+
+TASK: ${task.name}
+Type: ${task.type}
+Priority: ${task.priority}
+
+DESCRIPTION:
+${task.description}
+
+INSTRUCTIONS:
+${task.instructions}
+
+EXPECTED OUTPUT:
+${JSON.stringify(task.expectedOutput)}
+
+CONSTRAINTS:
+- Maximum execution time: ${task.constraints.timeoutAfter}ms
+- Maximum retries: ${task.constraints.maxRetries}
+
+EXECUTION GUIDELINES:
+1. Read and understand the task completely before starting
+2. Use your capabilities efficiently and effectively
+3. Provide detailed output about your progress and results
+4. Handle errors gracefully and report issues clearly
+5. Ensure your work meets the quality requirements
+`;
+}
 ```
 
 ## Complete Implementation Example
