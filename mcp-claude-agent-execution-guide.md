@@ -865,6 +865,102 @@ private async* streamAgentExecution(
 }
 ```
 
+## Claude Code CLI Integration
+
+### Understanding Claude Code CLI Commands
+
+The actual Claude Code CLI invocation typically looks like:
+
+```bash
+# Basic execution
+claude chat --prompt "Your task here"
+
+# With file input
+claude chat --prompt-file /tmp/prompt.md
+
+# With specific model
+claude chat --model claude-3-opus-20240229 --prompt "Task"
+
+# With temperature
+claude chat --temperature 0.7 --prompt "Task"
+
+# Streaming output
+claude chat --stream --prompt "Task"
+```
+
+### Real-World Example from claude-flow
+
+Based on the actual implementation, here's how claude-flow builds the command:
+
+```typescript
+private buildClaudeCommand(options: ClaudeSpawnOptions): {
+  executable: string;
+  args: string[];
+} {
+  const executable = 'claude';  // or path to claude binary
+  const args: string[] = [];
+  
+  // Main command
+  args.push('chat');
+  
+  // Add the prompt via stdin or file
+  if (options.promptFile) {
+    args.push('--prompt-file', options.promptFile);
+  }
+  
+  // Model selection
+  if (options.model) {
+    args.push('--model', options.model);
+  }
+  
+  // Temperature
+  if (options.temperature !== undefined) {
+    args.push('--temperature', String(options.temperature));
+  }
+  
+  // Max tokens
+  if (options.maxTokens) {
+    args.push('--max-tokens', String(options.maxTokens));
+  }
+  
+  // Working directory for context
+  if (options.workingDirectory) {
+    args.push('--working-dir', options.workingDirectory);
+  }
+  
+  return { executable, args };
+}
+```
+
+### Process Spawn Example
+
+```typescript
+const process = spawn('claude', ['chat', '--prompt-file', promptFile], {
+  cwd: workingDirectory,
+  env: {
+    ...process.env,
+    CLAUDE_AGENT_ID: agentId,
+    CLAUDE_TASK_ID: taskId,
+  },
+  stdio: ['pipe', 'pipe', 'pipe'],
+  detached: false,
+});
+
+// Handle output
+process.stdout.on('data', (data) => {
+  console.log('Claude output:', data.toString());
+});
+
+// Handle completion
+process.on('exit', (code) => {
+  if (code === 0) {
+    console.log('Task completed successfully');
+  } else {
+    console.error('Task failed with exit code:', code);
+  }
+});
+```
+
 ## Complete Implementation Example
 
 ### Package.json
