@@ -1398,19 +1398,34 @@ class RateLimiter {
 
 ## Conclusion
 
-This implementation guide shows how to replicate claude-flow's MCP-to-Claude agent execution system using the Claude Code CLI. The key insights are:
+This implementation guide shows how to replicate claude-flow's MCP-to-Claude agent execution system using the Claude Code CLI. The key insights from analyzing the actual implementation are:
 
+### Core Implementation Details
+
+- **CLI Command**: Uses `claude` with `-p` flag for non-interactive execution
 - **Process-Based Architecture**: Each agent task spawns a new Claude CLI process
-- **File-Based Communication**: Prompts are written to temp files and passed via `--prompt-file`
+- **Prompt Delivery**: Via `-p` argument or stdin for large prompts
+- **Permissions**: Always uses `--dangerously-skip-permissions` for automation
 - **Dynamic Agent Loading**: Agents are loaded from markdown files at runtime
 - **Flexible Response Patterns**: Support for both sync and async execution
 - **Process Management**: Careful tracking of spawned processes with timeouts
 
-The system demonstrates how to:
-1. Load agent definitions dynamically from markdown files
-2. Select appropriate agents based on task requirements
-3. Spawn Claude CLI processes with agent context
-4. Handle both synchronous and asynchronous execution patterns
-5. Manage process lifecycle and cleanup
+### Critical Differences from Initial Assumptions
 
-This approach is particularly suitable for development tools and local automation where Claude Code is already part of the workflow.
+1. **No `chat` subcommand**: Claude CLI uses `-p` flag directly
+2. **No prompt files needed**: Prompts are passed as arguments
+3. **Built-in non-interactive mode**: The `-p` flag handles this
+4. **Environment variables**: Used for context (CLAUDE_AGENT_ID, etc.)
+
+### Implementation Checklist
+
+The system demonstrates how to:
+1. ✅ Load agent definitions dynamically from `.claude/agents/` markdown files
+2. ✅ Select appropriate agents based on task requirements and scoring
+3. ✅ Build comprehensive prompts combining agent context and task details
+4. ✅ Spawn Claude CLI processes with proper arguments and environment
+5. ✅ Handle both synchronous and asynchronous execution patterns
+6. ✅ Capture and parse stdout/stderr from Claude processes
+7. ✅ Manage process lifecycle, timeouts, and cleanup
+
+This approach is particularly suitable for development tools and local automation where Claude Code is already installed and part of the developer workflow. The architecture allows for sophisticated agent orchestration while leveraging the full power of Claude Code's local execution capabilities.
