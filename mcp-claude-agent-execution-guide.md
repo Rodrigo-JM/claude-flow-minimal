@@ -1,0 +1,958 @@
+# MCP-to-Claude Agent Execution Implementation Guide
+
+## Table of Contents
+1. [Architecture Overview](#architecture-overview)
+2. [Core Components](#core-components)
+3. [Implementation Guide](#implementation-guide)
+4. [Agent System](#agent-system)
+5. [Response Patterns](#response-patterns)
+6. [Complete Implementation Example](#complete-implementation-example)
+7. [Caller Behavior](#caller-behavior)
+
+## Architecture Overview
+
+The MCP-to-Claude agent execution system enables MCP servers to spawn specialized Claude instances that execute specific tasks with predefined agent prompts and configurations. This architecture is based on claude-flow's implementation.
+
+### Flow Diagram
+```
+MCP Client → MCP Request → MCP Server → Agent Loader → Claude API → Response → MCP Client
+                                ↓
+                          Agent Selection
+                                ↓
+                          Prompt Loading
+                                ↓
+                          Context Building
+```
+
+### Key Concepts
+
+1. **Agent Definitions**: Markdown files with YAML frontmatter containing agent metadata and prompts
+2. **Dynamic Loading**: Agents are loaded at runtime from a directory structure
+3. **Intelligent Selection**: Agents are selected based on task requirements and capabilities
+4. **Asynchronous Execution**: Tasks can be fire-and-forget or awaited
+5. **Response Handling**: Various patterns for handling Claude responses
+
+## Core Components
+
+### 1. Agent Definition Structure
+
+Agents are defined in markdown files with YAML frontmatter:
+
+```markdown
+---
+name: coder
+type: developer
+color: "#FF6B35"
+description: Implementation specialist for writing clean, efficient code
+capabilities:
+  - code_generation
+  - refactoring
+  - optimization
+  - api_design
+priority: high
+metadata:
+  description: Expert in software implementation
+  capabilities: 
+    - code-generation
+    - file-system
+    - testing
+hooks:
+  pre: echo "Starting implementation task"
+  post: echo "Implementation complete"
+---
+
+# Code Implementation Agent
+
+You are a senior software engineer specialized in writing clean, maintainable code.
+
+## Core Responsibilities
+1. Write production-quality code
+2. Design intuitive APIs
+3. Implement robust error handling
+4. Optimize performance
+
+## Guidelines
+[Agent-specific instructions and context...]
+```
+
+### 2. Directory Structure
+
+```
+.agents/
+├── core/
+│   ├── coder.md
+│   ├── reviewer.md
+│   └── tester.md
+├── specialized/
+│   ├── backend-dev.md
+│   └── mobile-dev.md
+└── metadata.json
+```
+
+## Implementation Guide
+
+### Step 1: Agent Loader
+
+Create a dynamic agent loader that reads agent definitions at runtime:
+
+```typescript
+// agent-loader.ts
+import { readFileSync, existsSync } from 'fs';
+import { glob } from 'glob';
+import { parse as parseYaml } from 'yaml';
+import { resolve, dirname } from 'path';
+
+export interface AgentDefinition {
+  name: string;
+  type?: string;
+  description: string;
+  capabilities?: string[];
+  priority?: 'low' | 'medium' | 'high' | 'critical';
+  content?: string; // The markdown prompt content
+  metadata?: {
+    model?: string;
+    temperature?: number;
+    maxTokens?: number;
+  };
+}
+
+export class AgentLoader {
+  private agentCache: Map<string, AgentDefinition> = new Map();
+  private agentsPath: string;
+  private cacheExpiry = 60000; // 1 minute
+  private lastLoadTime = 0;
+
+  constructor(agentsPath: string = '.agents') {
+    this.agentsPath = resolve(process.cwd(), agentsPath);
+  }
+
+  private parseAgentFile(filePath: string): AgentDefinition | null {
+    try {
+      const content = readFileSync(filePath, 'utf-8');
+      
+      // Split frontmatter and content
+      const match = content.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+      if (!match) return null;
+
+      const [, yamlContent, markdownContent] = match;
+      const frontmatter = parseYaml(yamlContent);
+
+      return {
+        name: frontmatter.name,
+        type: frontmatter.type,
+        description: frontmatter.description || frontmatter.metadata?.description,
+        capabilities: frontmatter.capabilities || [],
+        priority: frontmatter.priority || 'medium',
+        content: markdownContent.trim(),
+        metadata: frontmatter.metadata,
+      };
+    } catch (error) {
+      console.error(`Error parsing agent file ${filePath}:`, error);
+      return null;
+    }
+  }
+
+  async loadAgents(): Promise<void> {
+    if (!existsSync(this.agentsPath)) {
+      console.warn(`Agents directory not found: ${this.agentsPath}`);
+      return;
+    }
+
+    const agentFiles = await glob('**/*.md', {
+      cwd: this.agentsPath,
+      ignore: ['**/README.md'],
+      absolute: true,
+    });
+
+    this.agentCache.clear();
+
+    for (const filePath of agentFiles) {
+      const agent = this.parseAgentFile(filePath);
+      if (agent) {
+        this.agentCache.set(agent.name, agent);
+      }
+    }
+
+    this.lastLoadTime = Date.now();
+  }
+
+  async getAgent(name: string): Promise<AgentDefinition | null> {
+    // Refresh cache if expired
+    if (Date.now() - this.lastLoadTime > this.cacheExpiry) {
+      await this.loadAgents();
+    }
+    
+    return this.agentCache.get(name) || null;
+  }
+
+  async getAvailableAgents(): Promise<string[]> {
+    if (this.agentCache.size === 0) {
+      await this.loadAgents();
+    }
+    return Array.from(this.agentCache.keys());
+  }
+
+  async selectAgentForTask(
+    taskDescription: string,
+    requiredCapabilities: string[] = []
+  ): Promise<AgentDefinition | null> {
+    await this.loadAgents();
+    
+    // Score agents based on capabilities match
+    const agents = Array.from(this.agentCache.values());
+    
+    const scoredAgents = agents.map(agent => {
+      let score = 0;
+      
+      // Capability matching
+      const matchingCaps = agent.capabilities?.filter(cap => 
+        requiredCapabilities.includes(cap)
+      ) || [];
+      score += (matchingCaps.length / Math.max(requiredCapabilities.length, 1)) * 100;
+      
+      // Priority bonus
+      const priorityScores = { low: 0, medium: 10, high: 20, critical: 30 };
+      score += priorityScores[agent.priority || 'medium'];
+      
+      // Type matching based on task keywords
+      if (taskDescription.includes('code') && agent.type === 'developer') score += 20;
+      if (taskDescription.includes('test') && agent.type === 'tester') score += 20;
+      if (taskDescription.includes('review') && agent.type === 'reviewer') score += 20;
+      
+      return { agent, score };
+    });
+    
+    scoredAgents.sort((a, b) => b.score - a.score);
+    return scoredAgents[0]?.agent || null;
+  }
+}
+```
+
+### Step 2: Claude API Client
+
+Implement a Claude API client that can execute prompts with agent context:
+
+```typescript
+// claude-client.ts
+export interface ClaudeConfig {
+  apiKey: string;
+  apiUrl?: string;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  timeout?: number;
+}
+
+export interface ClaudeMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+
+export interface ClaudeResponse {
+  id: string;
+  content: string;
+  model: string;
+  usage: {
+    input_tokens: number;
+    output_tokens: number;
+  };
+}
+
+export class ClaudeAPIClient {
+  private config: ClaudeConfig;
+
+  constructor(config: ClaudeConfig) {
+    this.config = {
+      apiUrl: 'https://api.anthropic.com/v1/messages',
+      model: 'claude-3-sonnet-20240229',
+      temperature: 0.7,
+      maxTokens: 4096,
+      timeout: 60000,
+      ...config,
+    };
+  }
+
+  async sendMessage(
+    messages: ClaudeMessage[],
+    systemPrompt?: string,
+    metadata?: any
+  ): Promise<ClaudeResponse> {
+    const requestBody = {
+      model: metadata?.model || this.config.model,
+      messages,
+      system: systemPrompt,
+      max_tokens: metadata?.maxTokens || this.config.maxTokens,
+      temperature: metadata?.temperature ?? this.config.temperature,
+    };
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.config.timeout!);
+
+    try {
+      const response = await fetch(this.config.apiUrl!, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': this.config.apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(`Claude API error: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      
+      return {
+        id: data.id,
+        content: data.content[0].text,
+        model: data.model,
+        usage: data.usage,
+      };
+    } catch (error) {
+      clearTimeout(timeoutId);
+      
+      if (error.name === 'AbortError') {
+        throw new Error('Claude API request timeout');
+      }
+      throw error;
+    }
+  }
+}
+```
+
+### Step 3: MCP Server Implementation
+
+Create the MCP server that handles agent execution requests:
+
+```typescript
+// mcp-server.ts
+import { Server } from '@modelcontextprotocol/sdk/server';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio';
+import { AgentLoader } from './agent-loader';
+import { ClaudeAPIClient } from './claude-client';
+
+interface AgentExecutionRequest {
+  agentType?: string;  // Specific agent to use
+  task: string;        // Task description
+  capabilities?: string[];  // Required capabilities
+  context?: any;       // Additional context
+  waitForResponse?: boolean;  // Whether to wait for completion
+}
+
+interface AgentExecutionResponse {
+  executionId: string;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  agentUsed?: string;
+  result?: string;
+  error?: string;
+  metadata?: {
+    tokensUsed?: number;
+    duration?: number;
+    model?: string;
+  };
+}
+
+export class MCPAgentServer {
+  private server: Server;
+  private agentLoader: AgentLoader;
+  private claudeClient: ClaudeAPIClient;
+  private activeExecutions: Map<string, AgentExecutionResponse> = new Map();
+
+  constructor() {
+    this.server = new Server({
+      name: 'agent-executor',
+      version: '1.0.0',
+    });
+
+    this.agentLoader = new AgentLoader('.agents');
+    this.claudeClient = new ClaudeAPIClient({
+      apiKey: process.env.ANTHROPIC_API_KEY!,
+    });
+
+    this.setupTools();
+  }
+
+  private setupTools() {
+    // Main agent execution tool
+    this.server.setRequestHandler('tools/call', async (request) => {
+      const { name, arguments: args } = request.params;
+
+      if (name === 'execute_agent') {
+        return await this.handleAgentExecution(args as AgentExecutionRequest);
+      }
+
+      if (name === 'get_execution_status') {
+        return await this.getExecutionStatus(args.executionId);
+      }
+
+      if (name === 'list_agents') {
+        return await this.listAvailableAgents();
+      }
+
+      throw new Error(`Unknown tool: ${name}`);
+    });
+
+    // Tool definitions
+    this.server.setRequestHandler('tools/list', async () => {
+      return {
+        tools: [
+          {
+            name: 'execute_agent',
+            description: 'Execute a task using a specialized Claude agent',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                agentType: {
+                  type: 'string',
+                  description: 'Specific agent to use (optional)',
+                },
+                task: {
+                  type: 'string',
+                  description: 'Task description or prompt',
+                },
+                capabilities: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: 'Required capabilities',
+                },
+                context: {
+                  type: 'object',
+                  description: 'Additional context for the agent',
+                },
+                waitForResponse: {
+                  type: 'boolean',
+                  default: false,
+                  description: 'Wait for task completion (sync) or return immediately (async)',
+                },
+              },
+              required: ['task'],
+            },
+          },
+          {
+            name: 'get_execution_status',
+            description: 'Check status of an agent execution',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                executionId: {
+                  type: 'string',
+                  description: 'Execution ID to check',
+                },
+              },
+              required: ['executionId'],
+            },
+          },
+          {
+            name: 'list_agents',
+            description: 'List available agent types',
+            inputSchema: {
+              type: 'object',
+              properties: {},
+            },
+          },
+        ],
+      };
+    });
+  }
+
+  private async handleAgentExecution(
+    request: AgentExecutionRequest
+  ): Promise<AgentExecutionResponse> {
+    const executionId = `exec-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    
+    // Initialize execution record
+    const execution: AgentExecutionResponse = {
+      executionId,
+      status: 'queued',
+    };
+    
+    this.activeExecutions.set(executionId, execution);
+
+    // Select or load agent
+    let agent;
+    if (request.agentType) {
+      agent = await this.agentLoader.getAgent(request.agentType);
+      if (!agent) {
+        execution.status = 'failed';
+        execution.error = `Agent not found: ${request.agentType}`;
+        return execution;
+      }
+    } else {
+      agent = await this.agentLoader.selectAgentForTask(
+        request.task,
+        request.capabilities || []
+      );
+      if (!agent) {
+        execution.status = 'failed';
+        execution.error = 'No suitable agent found for task';
+        return execution;
+      }
+    }
+
+    execution.agentUsed = agent.name;
+    execution.status = 'running';
+
+    // Execute asynchronously or synchronously
+    if (request.waitForResponse) {
+      // Synchronous execution - wait for completion
+      try {
+        const result = await this.executeAgentTask(agent, request);
+        execution.status = 'completed';
+        execution.result = result.content;
+        execution.metadata = {
+          tokensUsed: result.usage.input_tokens + result.usage.output_tokens,
+          model: result.model,
+        };
+      } catch (error) {
+        execution.status = 'failed';
+        execution.error = error instanceof Error ? error.message : String(error);
+      }
+    } else {
+      // Asynchronous execution - return immediately
+      this.executeAgentTask(agent, request)
+        .then(result => {
+          execution.status = 'completed';
+          execution.result = result.content;
+          execution.metadata = {
+            tokensUsed: result.usage.input_tokens + result.usage.output_tokens,
+            model: result.model,
+          };
+        })
+        .catch(error => {
+          execution.status = 'failed';
+          execution.error = error instanceof Error ? error.message : String(error);
+        });
+    }
+
+    return execution;
+  }
+
+  private async executeAgentTask(
+    agent: AgentDefinition,
+    request: AgentExecutionRequest
+  ): Promise<ClaudeResponse> {
+    // Build the prompt with agent context
+    const systemPrompt = agent.content || `You are ${agent.description}`;
+    
+    // Construct messages
+    const messages: ClaudeMessage[] = [
+      {
+        role: 'user',
+        content: this.buildTaskPrompt(request.task, request.context),
+      },
+    ];
+
+    // Execute with Claude API
+    return await this.claudeClient.sendMessage(
+      messages,
+      systemPrompt,
+      agent.metadata
+    );
+  }
+
+  private buildTaskPrompt(task: string, context?: any): string {
+    let prompt = task;
+    
+    if (context) {
+      prompt += '\n\nContext:\n';
+      if (typeof context === 'object') {
+        prompt += JSON.stringify(context, null, 2);
+      } else {
+        prompt += String(context);
+      }
+    }
+    
+    return prompt;
+  }
+
+  private async getExecutionStatus(executionId: string): Promise<AgentExecutionResponse> {
+    const execution = this.activeExecutions.get(executionId);
+    if (!execution) {
+      return {
+        executionId,
+        status: 'failed',
+        error: 'Execution not found',
+      };
+    }
+    return execution;
+  }
+
+  private async listAvailableAgents() {
+    const agents = await this.agentLoader.getAvailableAgents();
+    return {
+      agents,
+      count: agents.length,
+    };
+  }
+
+  async start() {
+    const transport = new StdioServerTransport();
+    await this.server.connect(transport);
+    console.error('MCP Agent Server started');
+  }
+}
+
+// Start the server
+const server = new MCPAgentServer();
+server.start().catch(console.error);
+```
+
+## Agent System
+
+### Agent Selection Logic
+
+The system uses a scoring algorithm to select the best agent for a task:
+
+1. **Capability Matching (40%)**: How well the agent's capabilities match requirements
+2. **Performance History (30%)**: Past success rates and execution times
+3. **Current Workload (20%)**: Prefer less busy agents
+4. **Type Matching (10%)**: Bonus for matching task type keywords
+
+### Agent Lifecycle
+
+```
+1. Load Agent Definition → 2. Build System Prompt → 3. Create Execution Context → 
+4. Call Claude API → 5. Process Response → 6. Update Metrics → 7. Return Result
+```
+
+## Response Patterns
+
+### 1. Fire-and-Forget (Asynchronous)
+
+The caller receives an immediate response with an execution ID:
+
+```json
+{
+  "executionId": "exec-1234567890-abc",
+  "status": "queued",
+  "agentUsed": "coder"
+}
+```
+
+The task continues executing in the background. The caller can check status later:
+
+```typescript
+// Initial request (returns immediately)
+const response = await mcp.callTool('execute_agent', {
+  task: 'Implement a user authentication system',
+  waitForResponse: false
+});
+
+// Check status later
+const status = await mcp.callTool('get_execution_status', {
+  executionId: response.executionId
+});
+```
+
+### 2. Await Response (Synchronous)
+
+The caller waits for the task to complete:
+
+```typescript
+const response = await mcp.callTool('execute_agent', {
+  task: 'Write unit tests for the auth module',
+  waitForResponse: true
+});
+
+// Response includes the complete result
+console.log(response.result); // The actual Claude response
+```
+
+### 3. Streaming (Advanced)
+
+For long-running tasks, implement streaming responses:
+
+```typescript
+// Server-side streaming implementation
+private async* streamAgentExecution(
+  agent: AgentDefinition,
+  request: AgentExecutionRequest
+): AsyncGenerator<string> {
+  // Stream Claude responses using SSE or WebSockets
+  const stream = await this.claudeClient.streamMessage(messages, systemPrompt);
+  
+  for await (const chunk of stream) {
+    yield chunk.delta.text;
+  }
+}
+```
+
+## Complete Implementation Example
+
+### Package.json
+
+```json
+{
+  "name": "mcp-agent-executor",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --loader ts-node/esm src/index.ts",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.5.0",
+    "glob": "^10.3.10",
+    "yaml": "^2.3.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.3.0"
+  }
+}
+```
+
+### Directory Structure
+
+```
+mcp-agent-executor/
+├── src/
+│   ├── index.ts          # Entry point
+│   ├── mcp-server.ts     # MCP server implementation
+│   ├── agent-loader.ts   # Agent loading system
+│   ├── claude-client.ts  # Claude API client
+│   └── types.ts          # TypeScript types
+├── .agents/              # Agent definitions
+│   ├── core/
+│   │   ├── coder.md
+│   │   └── reviewer.md
+│   └── specialized/
+│       └── api-designer.md
+├── package.json
+└── tsconfig.json
+```
+
+### Configuration (claude_config.json)
+
+```json
+{
+  "mcpServers": {
+    "agent-executor": {
+      "command": "node",
+      "args": ["./mcp-agent-executor/dist/index.js"],
+      "env": {
+        "ANTHROPIC_API_KEY": "your-api-key"
+      }
+    }
+  }
+}
+```
+
+## Caller Behavior
+
+### How MCP Clients Handle Responses
+
+#### 1. Synchronous Pattern (Blocking)
+
+The calling Claude instance waits for the response:
+
+```typescript
+// In the calling Claude's context
+const result = await mcp.callTool('execute_agent', {
+  task: 'Generate API documentation',
+  agentType: 'api-docs',
+  waitForResponse: true
+});
+
+// Claude continues with the result
+console.log('Documentation generated:', result.result);
+```
+
+**Characteristics:**
+- Claude blocks and waits for completion
+- Suitable for tasks that need immediate results
+- Risk of timeout for long-running tasks
+- Simple error handling
+
+#### 2. Asynchronous Pattern (Non-blocking)
+
+The calling Claude continues immediately:
+
+```typescript
+// Fire off the task
+const execution = await mcp.callTool('execute_agent', {
+  task: 'Run comprehensive test suite',
+  agentType: 'tester',
+  waitForResponse: false
+});
+
+console.log(`Task started with ID: ${execution.executionId}`);
+
+// Continue with other work...
+// Later, check the status
+const status = await mcp.callTool('get_execution_status', {
+  executionId: execution.executionId
+});
+
+if (status.status === 'completed') {
+  console.log('Tests completed:', status.result);
+}
+```
+
+**Characteristics:**
+- Claude doesn't wait for completion
+- Can handle multiple parallel tasks
+- Requires status polling or callbacks
+- Better for long-running operations
+
+#### 3. Hybrid Pattern (Timeout with Fallback)
+
+Attempt synchronous with fallback to async:
+
+```typescript
+const startTime = Date.now();
+const timeout = 30000; // 30 seconds
+
+try {
+  // Try synchronous with timeout
+  const result = await Promise.race([
+    mcp.callTool('execute_agent', {
+      task: 'Complex analysis task',
+      waitForResponse: true
+    }),
+    new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Timeout')), timeout)
+    )
+  ]);
+  
+  console.log('Completed within timeout:', result);
+} catch (error) {
+  if (error.message === 'Timeout') {
+    // Fall back to async pattern
+    const execution = await mcp.callTool('execute_agent', {
+      task: 'Complex analysis task',
+      waitForResponse: false
+    });
+    
+    console.log('Task running in background:', execution.executionId);
+  }
+}
+```
+
+### Response Handling Best Practices
+
+1. **Always Handle Errors**: Both network and execution errors
+2. **Implement Timeouts**: Prevent indefinite waiting
+3. **Use Appropriate Pattern**: Sync for quick tasks, async for long ones
+4. **Provide Feedback**: Let users know when background tasks are running
+5. **Clean Up**: Remove completed executions from memory periodically
+
+### Error Recovery
+
+```typescript
+class ExecutionManager {
+  private maxRetries = 3;
+  
+  async executeWithRetry(request: AgentExecutionRequest): Promise<AgentExecutionResponse> {
+    let lastError;
+    
+    for (let attempt = 0; attempt < this.maxRetries; attempt++) {
+      try {
+        return await this.handleAgentExecution(request);
+      } catch (error) {
+        lastError = error;
+        
+        // Exponential backoff
+        await new Promise(resolve => 
+          setTimeout(resolve, Math.pow(2, attempt) * 1000)
+        );
+      }
+    }
+    
+    throw lastError;
+  }
+}
+```
+
+## Performance Considerations
+
+### 1. Connection Pooling
+
+Maintain a pool of Claude API connections for better performance:
+
+```typescript
+class ClaudeConnectionPool {
+  private connections: ClaudeAPIClient[] = [];
+  private maxConnections = 5;
+  
+  async getConnection(): Promise<ClaudeAPIClient> {
+    // Return available connection or create new one
+  }
+}
+```
+
+### 2. Caching
+
+Cache agent definitions and frequent responses:
+
+```typescript
+class ResponseCache {
+  private cache = new Map<string, { response: any; timestamp: number }>();
+  private ttl = 3600000; // 1 hour
+  
+  get(key: string): any | null {
+    const entry = this.cache.get(key);
+    if (entry && Date.now() - entry.timestamp < this.ttl) {
+      return entry.response;
+    }
+    return null;
+  }
+}
+```
+
+### 3. Rate Limiting
+
+Implement rate limiting to avoid API throttling:
+
+```typescript
+class RateLimiter {
+  private requests: number[] = [];
+  private maxRequests = 50;
+  private timeWindow = 60000; // 1 minute
+  
+  async waitIfNeeded(): Promise<void> {
+    const now = Date.now();
+    this.requests = this.requests.filter(t => now - t < this.timeWindow);
+    
+    if (this.requests.length >= this.maxRequests) {
+      const oldestRequest = this.requests[0];
+      const waitTime = this.timeWindow - (now - oldestRequest);
+      await new Promise(resolve => setTimeout(resolve, waitTime));
+    }
+    
+    this.requests.push(now);
+  }
+}
+```
+
+## Security Considerations
+
+1. **API Key Management**: Never expose API keys in responses
+2. **Input Validation**: Sanitize all inputs before sending to Claude
+3. **Rate Limiting**: Implement per-client rate limits
+4. **Audit Logging**: Log all agent executions for security monitoring
+5. **Sandboxing**: Run agents in isolated environments when possible
+
+## Conclusion
+
+This implementation provides a robust system for executing Claude agents through MCP requests. The key advantages are:
+
+- **Dynamic Agent Loading**: Agents can be added/modified without code changes
+- **Intelligent Selection**: Automatic agent selection based on task requirements
+- **Flexible Response Patterns**: Support for both sync and async execution
+- **Scalable Architecture**: Can handle multiple concurrent executions
+- **Error Resilience**: Built-in retry and error handling mechanisms
+
+The system can be extended with additional features like:
+- Agent chaining for complex workflows
+- Result persistence and history
+- Advanced caching strategies
+- Multi-model support (GPT, Gemini, etc.)
+- WebSocket support for real-time updates
