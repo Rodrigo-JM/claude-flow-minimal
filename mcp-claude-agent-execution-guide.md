@@ -1019,11 +1019,36 @@ mcp-agent-executor/
       "command": "node",
       "args": ["./mcp-agent-executor/dist/index.js"],
       "env": {
-        "ANTHROPIC_API_KEY": "your-api-key"
+        "CLAUDE_CLI_PATH": "/usr/local/bin/claude",
+        "CLAUDE_AGENT_TEMP_DIR": "/tmp/claude-agents",
+        "CLAUDE_DEFAULT_MODEL": "claude-3-sonnet-20240229"
       }
     }
   }
 }
+```
+
+### Prerequisites
+
+1. **Claude Code CLI Installation**: Ensure Claude Code is installed and accessible
+   ```bash
+   # Verify installation
+   claude --version
+   
+   # If not installed, install via appropriate method
+   # Example: npm install -g @anthropic/claude-cli
+   ```
+
+2. **File System Permissions**: The MCP server needs write access to temp directory
+   ```bash
+   mkdir -p /tmp/claude-agents
+   chmod 755 /tmp/claude-agents
+   ```
+
+3. **Environment Setup**: Configure Claude CLI if needed
+   ```bash
+   export CLAUDE_CLI_PATH=/usr/local/bin/claude
+   ```
 ```
 
 ## Caller Behavior
