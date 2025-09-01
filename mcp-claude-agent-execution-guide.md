@@ -340,14 +340,11 @@ export class ClaudeCLIExecutor {
     return filePath;
   }
 
-  private buildClaudeArgs(promptFile: string, metadata?: any): string[] {
+  private buildClaudeArgs(prompt: string, metadata?: any): string[] {
     const args: string[] = [];
     
-    // Basic command structure for Claude Code
-    args.push('chat');  // or appropriate claude subcommand
-    
-    // Add prompt file
-    args.push('--prompt-file', promptFile);
+    // Use -p flag for non-interactive prompt execution
+    args.push('-p', prompt);
     
     // Add optional parameters
     if (metadata?.model) {
@@ -362,8 +359,13 @@ export class ClaudeCLIExecutor {
       args.push('--max-tokens', String(metadata.maxTokens));
     }
     
-    // Output format
-    args.push('--format', 'json');  // or 'text' based on needs
+    // Skip permissions for automated execution
+    args.push('--dangerously-skip-permissions');
+    
+    // Output format if needed
+    if (metadata?.outputFormat) {
+      args.push('--output-format', metadata.outputFormat);
+    }
     
     return args;
   }
