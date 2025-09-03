@@ -157,7 +157,7 @@ class ClaudeFlowMCPServer {
         },
       },
       task_orchestrate: {
-        name: 'task_orchestrate',
+        name: 'mcp__ruv-swarm__task_orchestrate',
         description: 'Orchestrate complex task workflows',
         inputSchema: {
           type: 'object',
