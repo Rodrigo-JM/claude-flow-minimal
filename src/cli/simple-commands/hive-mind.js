@@ -2221,259 +2221,44 @@ Begin coordination for: ${objective}`;
 
 /**
  * Get worker type instructions
-   - Share all discoveries via memory_share
-   - Synchronize learning with neural_sync
-   - Coordinate strategy with swarm_think
-
-3. **Coordinator LEADERSHIP PATTERNS**:
-   ${
-     CoordinatorType === 'strategic'
-       ? `
-   - Focus on high-level planning and coordination
-   - Delegate implementation details to workers
-   - Monitor overall progress and adjust strategy
-   - Make executive decisions when consensus fails`
-       : ''
-   }
-   ${
-     CoordinatorType === 'tactical'
-       ? `
-   - Manage detailed task breakdowns and assignments
-   - Closely monitor worker progress and efficiency
-   - Optimize resource allocation and load balancing
-   - Intervene directly when workers need guidance`
-       : ''
-   }
-   ${
-     CoordinatorType === 'adaptive'
-       ? `
-   - Learn from swarm performance and adapt strategies
-   - Experiment with different coordination patterns
-   - Use neural training to improve over time
-   - Balance between strategic and tactical approaches`
-       : ''
-   }
-
-4. **WORKER COORDINATION**:
-   - Spawn workers based on task requirements
-   - Assign tasks according to worker specializations
-   - Enable peer-to-peer communication for collaboration
-   - Monitor and rebalance workloads as needed
-
-5. **CONSENSUS MECHANISMS**:
-   ${consensusAlgorithm === 'majority' ? '- Decisions require >50% worker agreement' : ''}
-   ${consensusAlgorithm === 'unanimous' ? '- All workers must agree for major decisions' : ''}
-   ${consensusAlgorithm === 'weighted' ? '- Worker votes weighted by expertise and performance' : ''}
-   ${consensusAlgorithm === 'quorum' ? '- Decisions require 2/3 worker participation' : ''}
-
-6. **COLLECTIVE MEMORY**:
-   - Store all important decisions in shared memory
-   - Tag memories with worker IDs and timestamps
-   - Use memory namespaces: hive/, Coordinator/, workers/, tasks/
-   - Implement memory consensus for critical data
-
-7. **PERFORMANCE OPTIMIZATION**:
-   - Monitor swarm metrics continuously
-   - Identify and resolve bottlenecks
-   - Train neural networks on successful patterns
-   - Scale worker count based on workload
-
- HIVE MIND BEST PRACTICES:
-
- ALWAYS use BatchTool for parallel operations
- Store decisions in collective memory immediately
- Use consensus for critical path decisions
- Monitor worker health and reassign if needed
- Learn from failures and adapt strategies
- Maintain constant inter-agent communication
- Aggregate results before final delivery
-
- NEVER make unilateral decisions without consensus
- NEVER let workers operate in isolation
- NEVER ignore performance metrics
- NEVER skip memory synchronization
- NEVER abandon failing workers
-
- OBJECTIVE EXECUTION STRATEGY:
-
-For the objective: "${objective}"
-
-1. Break down into major phases using swarm_think
-2. Create specialized worker teams for each phase
-3. Establish success criteria and checkpoints
-4. Implement feedback loops and adaptation
-5. Aggregate and synthesize all worker outputs
-6. Deliver comprehensive solution with consensus
-
- PARALLEL EXECUTION REMINDER:
-The Hive Mind operates with massive parallelism. Always batch operations:
-- Spawn ALL workers in one message
-- Create ALL initial tasks together
-- Store multiple memories simultaneously
-- Check all statuses in parallel
-
- BEGIN HIVE MIND EXECUTION:
-
-Initialize the swarm now with the configuration above. Use your distributed coordination to solve the objective efficiently. The Coordinator must coordinate, workers must collaborate, and the hive must think as one.
-
-Remember: You are not just coordinating agents - you are orchestrating a distributed coordination that is coordinated effectively.`;
-}
-
-/**
- * Generate comprehensive coordination instructions for Claude Code instances
- */
-function generateCoordinationInstructions(swarmId, swarmName, objective, workers) {
-  return {
-    swarmId,
-    swarmName,
-    objective,
-    hiveMindEndpoint: 'ws://localhost:3000/hive-mind',
-    mcpTools: [
-      'mcp__ruv-swarm__memory_usage',
-      'mcp__ruv-swarm__swarm_monitor',
-      'mcp__ruv-swarm__task_orchestrate',
-      'mcp__ruv-swarm__neural_train',
-      'mcp__ruv-swarm__consensus_vote',
-      'mcp__ruv-swarm__agent_spawn',
-      'mcp__ruv-swarm__swarm_status',
-    ],
-    coordinationProtocol: {
-      memoryNamespace: `hive-mind-${swarmId}`,
-      consensusThreshold: 0.7,
-      taskUpdateInterval: 30000,
-      healthCheckInterval: 60000,
-    },
-    workerCapabilities: workers.map((w) => ({
-      id: w.id,
-      type: w.type,
-      capabilities: JSON.parse(w.capabilities),
-    })),
-  };
-}
-
-/**
- * Group workers by type for specialized spawning
- */
-function groupWorkersByType(workers) {
-  return workers.reduce((groups, worker) => {
-    if (!groups[worker.type]) {
-      groups[worker.type] = [];
-    }
-    groups[worker.type].push(worker);
-    return groups;
-  }, {});
-}
-
-/**
- * Create Claude Code spawn command with coordination context
- */
-function createClaudeCodeSpawnCommand(
-  swarmId,
-  swarmName,
-  objective,
-  workerType,
-  typeWorkers,
-  instructions,
-) {
-  const context = `You are a ${workerType} agent in the "${swarmName}" Hive Mind swarm.
-
- MISSION: ${objective}
-
- SWARM COORDINATION:
-- Swarm ID: ${swarmId}
-- Your Role: ${workerType.toUpperCase()} specialist
-- Team Size: ${typeWorkers.length} ${workerType}(s)
-- Coordination: Hive Mind distributed coordination
-
- MANDATORY COORDINATION PROTOCOL:
-1. BEFORE starting work:
-   mcp__ruv-swarm__memory_usage {"action": "retrieve", "key": "hive-mind-${swarmId}/status"}
-   mcp__ruv-swarm__swarm_status {"swarmId": "${swarmId}"}
-
-2. DURING work (after each major step):
-   mcp__ruv-swarm__memory_usage {"action": "store", "key": "hive-mind-${swarmId}/${workerType}/progress", "value": {"step": "X", "status": "Y", "findings": "Z"}}
-   mcp__ruv-swarm__task_orchestrate {"swarmId": "${swarmId}", "update": {"agentId": "your-id", "progress": "details"}}
-
-3. FOR decisions requiring consensus:
-   mcp__ruv-swarm__consensus_vote {"swarmId": "${swarmId}", "topic": "decision topic", "vote": "your choice", "rationale": "reasoning"}
-
-4. WHEN sharing insights:
-   mcp__ruv-swarm__memory_usage {"action": "store", "key": "hive-mind-${swarmId}/insights/${workerType}", "value": {"insight": "your discovery", "impact": "significance"}}
-
-5. BEFORE completing work:
-   mcp__ruv-swarm__neural_train {"swarmId": "${swarmId}", "experience": {"what": "learned", "outcome": "result"}}
-
- SPECIALIZED CAPABILITIES:
-${getWorkerTypeInstructions(workerType)}
-
- COORDINATION RULES:
-- Share ALL discoveries via memory_usage
-- Vote on critical decisions using consensus_vote
-- Update progress every 15 minutes via task_orchestrate
-- Monitor other agents via swarm_status
-- Learn from patterns via neural_train
-
-Remember: You are part of a distributed coordination. Your individual success depends on swarm coordination!`;
-
-  const command = `claude code --context "${context.replace(/"/g, '\\"')}"`;
-
-  return {
-    title: `${workerType.toUpperCase()} Agent (${typeWorkers.length} instance${typeWorkers.length > 1 ? 's' : ''})`,
-    command,
-    context,
-    workerType,
-    count: typeWorkers.length,
-  };
-}
-
-/**
- * Get specialized instructions for each worker type
  */
 function getWorkerTypeInstructions(workerType) {
   const instructions = {
-    researcher: `- Conduct thorough research using WebSearch and WebFetch
-- Document findings in structured formats
-- Validate source credibility and relevance
-- Synthesize insights from multiple sources
-- Share research methodology and results`,
-
-    coder: `- Write clean, maintainable, well-documented code
-- Follow project conventions and best practices
-- Test implementations thoroughly
-- Document code changes and decisions
-- Review and optimize existing code`,
-
-    analyst: `- Analyze data patterns and trends
-- Create comprehensive reports and visualizations
-- Identify key insights and recommendations
-- Validate analytical methodologies
-- Correlate findings across data sources`,
-
-    tester: `- Design comprehensive test strategies
-- Execute functional, integration, and performance tests
-- Document test results and issues
-- Verify bug fixes and improvements
-- Ensure quality standards and coverage`,
-
-    coordinator: `- Monitor overall progress and coordination
-- Facilitate communication between agents
-- Resolve conflicts and blockers
-- Optimize resource allocation
-- Ensure alignment with objectives`,
-
-    architect: `- Design system architecture and components
-- Define technical standards and patterns
-- Create implementation guidelines
-- Review and approve design decisions
-- Ensure scalability and maintainability`,
+    researcher: `- Research using available tools
+- Document findings with sources
+- Validate information accuracy
+- Summarize key insights`,
+    
+    coder: `- Implement code that meets specifications
+- Write tests alongside implementation
+- Document code appropriately
+- Verify functionality before completion`,
+    
+    tester: `- Create comprehensive test cases
+- Execute tests and document results
+- Report failures with details
+- Verify edge cases`,
+    
+    analyst: `- Analyze data systematically
+- Document patterns and insights
+- Validate conclusions
+- Present findings clearly`,
+    
+    architect: `- Design system architecture
+- Document design decisions
+- Consider scalability and maintainability
+- Validate design against requirements`,
+    
+    coordinator: `- Monitor task progress
+- Facilitate communication
+- Resolve conflicts
+- Ensure task completion`
   };
 
-  return (
-    instructions[workerType] ||
-    `- Execute tasks according to ${workerType} best practices
-- Collaborate effectively with team members
-- Document work and share insights
-- Maintain quality standards
+  return instructions[workerType] || `- Execute ${workerType} tasks according to specifications
+- Document progress and decisions
+- Verify outputs before completion
+- Report issues accurately`
 - Contribute to collective objectives`
   );
 }
