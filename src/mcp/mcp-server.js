@@ -222,7 +222,7 @@ class ClaudeFlowMCPServer {
 
       // Memory & Persistence Tools (12)
       memory_usage: {
-        name: 'memory_usage',
+        name: 'mcp__ruv-swarm__memory_usage',
         description: 'Store/retrieve persistent memory with TTL and namespacing',
         inputSchema: {
           type: 'object',
