@@ -2258,9 +2258,7 @@ function getWorkerTypeInstructions(workerType) {
   return instructions[workerType] || `- Execute ${workerType} tasks according to specifications
 - Document progress and decisions
 - Verify outputs before completion
-- Report issues accurately`
-- Contribute to collective objectives`
-  );
+- Report issues accurately`;
 }
 
 /**
