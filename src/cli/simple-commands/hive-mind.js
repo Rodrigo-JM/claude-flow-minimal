@@ -2219,16 +2219,6 @@ INSTRUCTIONS:
 Begin coordination for: ${objective}`;
 }
 
-As the Coordinator, you must:
-
-1. **INITIALIZE THE HIVE** (Single BatchTool Message):
-   [BatchTool]:
-   ${workerTypes.map((type) => `   mcp__ruv-swarm__agent_spawn { "type": "${type}", "count": ${workerGroups[type].length} }`).join('\n')}
-   mcp__ruv-swarm__memory_store { "key": "hive/objective", "value": "${objective}" }
-   mcp__ruv-swarm__memory_store { "key": "hive/Coordinator", "value": "${CoordinatorType}" }
-   mcp__ruv-swarm__swarm_think { "topic": "initial_strategy" }
-   TodoWrite { "todos": [/* Create 5-10 high-level tasks */] }
-
 2. **ESTABLISH distributed coordination**:
    - Use consensus_vote for major decisions
    - Share all discoveries via memory_share
