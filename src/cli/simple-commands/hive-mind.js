@@ -2188,34 +2188,33 @@ SYSTEM INFORMATION:
 WORKER DISTRIBUTION:
 ${workerTypes.map((type) => `- ${type}: ${workerGroups[type].length} workers`).join('\n')}
 
- AVAILABLE MCP TOOLS FOR HIVE MIND COORDINATION:
+INSTRUCTIONS:
 
-1️⃣ **distributed coordination**
-   mcp__ruv-swarm__consensus_vote    - Democratic decision making
-   mcp__ruv-swarm__memory_share      - Share knowledge across the hive
-   mcp__ruv-swarm__neural_sync       - Synchronize neural patterns
-   mcp__ruv-swarm__swarm_think       - Collective problem solving
+1. INITIALIZATION:
+   - Review the task requirements carefully
+   - Check shared memory for any existing work
+   - Plan task distribution based on available workers
 
-2️⃣ **Coordinator COORDINATION**
-   mcp__ruv-swarm__Coordinator_command     - Issue directives to workers
-   mcp__ruv-swarm__Coordinator_monitor     - Monitor swarm health
-   mcp__ruv-swarm__Coordinator_delegate    - Delegate complex tasks
-   mcp__ruv-swarm__Coordinator_aggregate   - Aggregate worker results
+2. EXECUTION:
+   - Use MCP tools for coordination
+   - Store progress incrementally in shared memory
+   - Verify outputs before claiming completion
 
-3️⃣ **WORKER MANAGEMENT**
-   mcp__ruv-swarm__agent_spawn       - Create specialized workers
-   mcp__ruv-swarm__agent_assign      - Assign tasks to workers
-   mcp__ruv-swarm__agent_communicate - Inter-agent communication
-   mcp__ruv-swarm__agent_metrics     - Track worker performance
+3. COORDINATION TOOLS:
+   - mcp__ruv-swarm__memory_usage: Store/retrieve shared state
+   - mcp__ruv-swarm__agent_spawn: Create worker records
+   - mcp__ruv-swarm__task_orchestrate: Coordinate task execution
 
-4️⃣ **TASK ORCHESTRATION**
-   mcp__ruv-swarm__task_create       - Create hierarchical tasks
-   mcp__ruv-swarm__task_distribute   - Distribute work efficiently
-   mcp__ruv-swarm__task_monitor      - Track task progress
-   mcp__ruv-swarm__task_aggregate    - Combine task results
+4. REPORTING:
+   - Report both successes and failures accurately
+   - Include evidence of completion when claiming success
+   - Ask for clarification if requirements are unclear
 
-5️⃣ **MEMORY & LEARNING**
-   mcp__ruv-swarm__memory_store      - Store collective knowledge
+5. BEST PRACTICES:
+   - Focus on correctness over speed
+   - Document decisions in shared memory
+   - Verify all changes before reporting completion
+   - Acknowledge when help is needed
    mcp__ruv-swarm__memory_retrieve   - Access shared memory
    mcp__ruv-swarm__neural_train      - Learn from experiences
    mcp__ruv-swarm__pattern_recognize - Identify patterns
