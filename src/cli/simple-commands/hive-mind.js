@@ -2219,7 +2219,6 @@ INSTRUCTIONS:
 Begin coordination for: ${objective}`;
 }
 
-2. **ESTABLISH distributed coordination**:
    - Use consensus_vote for major decisions
    - Share all discoveries via memory_share
    - Synchronize learning with neural_sync
