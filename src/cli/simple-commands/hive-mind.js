@@ -33,7 +33,7 @@ import { HelpFormatter } from '../help-formatter.js';
 // Import MCP tool wrappers
 import { MCPToolWrapper } from './hive-mind/mcp-wrapper.js';
 import { HiveMindCore } from './hive-mind/core.js';
-import { QueenCoordinator } from './hive-mind/queen.js';
+import { CoordinatorCoordinator } from './hive-mind/Coordinator.js';
 import { CollectiveMemory } from './hive-mind/memory.js';
 import { SwarmCommunication } from './hive-mind/communication.js';
 import { HiveMindSessionManager } from './hive-mind/session-manager.js';
@@ -41,7 +41,7 @@ import { createAutoSaveMiddleware } from './hive-mind/auto-save-middleware.js';
 
 function showHiveMindHelp() {
   console.log(`
-${chalk.yellow('🧠 Claude Flow Hive Mind System')}
+${chalk.yellow(' Claude Flow Hive Mind System')}
 
 ${chalk.bold('USAGE:')}
   claude-flow hive-mind [subcommand] [options]
@@ -87,17 +87,17 @@ ${chalk.bold('EXAMPLES:')}
   claude-flow hive-mind resume session-1234567890-abc123
 
 ${chalk.bold('KEY FEATURES:')}
-  ${chalk.cyan('🐝')} Queen-led coordination with worker specialization
-  ${chalk.cyan('🧠')} Collective memory and knowledge sharing
-  ${chalk.cyan('🤝')} Consensus building for critical decisions
-  ${chalk.cyan('⚡')} Parallel task execution with auto-scaling
-  ${chalk.cyan('🔄')} Work stealing and load balancing
-  ${chalk.cyan('📊')} Real-time metrics and performance tracking
-  ${chalk.cyan('🛡️')} Fault tolerance and self-healing
-  ${chalk.cyan('🔒')} Secure communication between agents
+  ${chalk.cyan('')} Coordinator-led coordination with worker specialization
+  ${chalk.cyan('')} Collective memory and knowledge sharing
+  ${chalk.cyan('')} Consensus building for critical decisions
+  ${chalk.cyan('')} Parallel task execution with auto-scaling
+  ${chalk.cyan('')} Work stealing and load balancing
+  ${chalk.cyan('')} Real-time metrics and performance tracking
+  ${chalk.cyan('️')} Fault tolerance and self-healing
+  ${chalk.cyan('')} Secure communication between agents
 
 ${chalk.bold('OPTIONS:')}
-  --queen-type <type>    Queen coordinator type (strategic, tactical, adaptive)
+  --Coordinator-type <type>    Coordinator type (strategic, tactical, adaptive)
   --max-workers <n>      Maximum worker agents (default: 8)
   --consensus <type>     Consensus algorithm (majority, weighted, byzantine)
   --memory-size <mb>     Collective memory size in MB (default: 100)
@@ -139,7 +139,7 @@ async function initHiveMind(flags) {
         name TEXT NOT NULL,
         objective TEXT,
         status TEXT DEFAULT 'active',
-        queen_type TEXT DEFAULT 'strategic',
+        Coordinator_type TEXT DEFAULT 'strategic',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );
@@ -206,7 +206,7 @@ async function initHiveMind(flags) {
       version: '2.0.0',
       initialized: new Date().toISOString(),
       defaults: {
-        queenType: 'strategic',
+        CoordinatorType: 'strategic',
         maxWorkers: 8,
         consensusAlgorithm: 'majority',
         memorySize: 100,
@@ -224,9 +224,9 @@ async function initHiveMind(flags) {
 
     spinner.succeed('Hive Mind system initialized successfully!');
 
-    console.log('\n' + chalk.green('✓') + ' Created .hive-mind directory');
-    console.log(chalk.green('✓') + ' Initialized SQLite database');
-    console.log(chalk.green('✓') + ' Created configuration file');
+    console.log('\n' + chalk.green('') + ' Created .hive-mind directory');
+    console.log(chalk.green('') + ' Initialized SQLite database');
+    console.log(chalk.green('') + ' Created configuration file');
     console.log('\n' + chalk.yellow('Next steps:'));
     console.log(
       '  1. Run ' + chalk.cyan('claude-flow hive-mind spawn') + ' to create your first swarm',
@@ -248,7 +248,7 @@ async function initHiveMind(flags) {
 const hiveMindWizard = safeInteractive(
   // Interactive version
   async function (flags = {}) {
-    console.log(chalk.yellow('\n🧙 Hive Mind Interactive Wizard\n'));
+    console.log(chalk.yellow('\n Hive Mind Interactive Wizard\n'));
 
     const { action } = await inquirer.prompt([
       {
@@ -256,13 +256,13 @@ const hiveMindWizard = safeInteractive(
         name: 'action',
         message: 'What would you like to do?',
         choices: [
-          { name: '🐝 Create new swarm', value: 'spawn' },
-          { name: '📊 View swarm status', value: 'status' },
-          { name: '🧠 Manage collective memory', value: 'memory' },
-          { name: '🤝 View consensus decisions', value: 'consensus' },
-          { name: '📈 Performance metrics', value: 'metrics' },
-          { name: '🔧 Configure hive mind', value: 'config' },
-          { name: '❌ Exit', value: 'exit' },
+          { name: ' Create new swarm', value: 'spawn' },
+          { name: ' View swarm status', value: 'status' },
+          { name: ' Manage collective memory', value: 'memory' },
+          { name: ' View consensus decisions', value: 'consensus' },
+          { name: ' Performance metrics', value: 'metrics' },
+          { name: ' Configure hive mind', value: 'config' },
+          { name: ' Exit', value: 'exit' },
         ],
       },
     ]);
@@ -293,20 +293,20 @@ const hiveMindWizard = safeInteractive(
   },
   // Non-interactive fallback
   async function (flags = {}) {
-    console.log(chalk.yellow('\n🧙 Hive Mind - Non-Interactive Mode\n'));
+    console.log(chalk.yellow('\n Hive Mind - Non-Interactive Mode\n'));
 
     // Default to creating a swarm with sensible defaults
     console.log(chalk.cyan('Creating new swarm with default settings...'));
     console.log(chalk.gray('Use command-line flags to customize:'));
     console.log(chalk.gray('  --objective "Your task"    Set swarm objective'));
-    console.log(chalk.gray('  --queen-type strategic     Set queen type'));
+    console.log(chalk.gray('  --Coordinator-type strategic     Set Coordinator type'));
     console.log(chalk.gray('  --max-workers 8            Set worker count'));
     console.log();
 
     const objective = flags.objective || 'General task coordination';
     const config = {
       name: flags.name || `swarm-${Date.now()}`,
-      queenType: flags.queenType || flags['queen-type'] || 'strategic',
+      CoordinatorType: flags.CoordinatorType || flags['Coordinator-type'] || 'strategic',
       maxWorkers: parseInt(flags.maxWorkers || flags['max-workers'] || '8'),
       consensusAlgorithm: flags.consensus || flags.consensusAlgorithm || 'majority',
       autoScale: flags.autoScale || flags['auto-scale'] || false,
@@ -318,7 +318,7 @@ const hiveMindWizard = safeInteractive(
     await spawnSwarm([objective], {
       ...flags,
       name: config.name,
-      queenType: config.queenType,
+      CoordinatorType: config.CoordinatorType,
       maxWorkers: config.maxWorkers,
       consensusAlgorithm: config.consensusAlgorithm,
       autoScale: config.autoScale,
@@ -347,8 +347,8 @@ async function spawnSwarmWizard() {
     },
     {
       type: 'list',
-      name: 'queenType',
-      message: 'Select queen coordinator type:',
+      name: 'CoordinatorType',
+      message: 'Select Coordinator type:',
       choices: [
         { name: 'Strategic - High-level planning and coordination', value: 'strategic' },
         { name: 'Tactical - Detailed task management', value: 'tactical' },
@@ -406,8 +406,8 @@ async function spawnSwarmWizard() {
   // Spawn the swarm with collected parameters
   await spawnSwarm([answers.objective], {
     name: answers.name,
-    queenType: answers.queenType,
-    'queen-type': answers.queenType,
+    CoordinatorType: answers.CoordinatorType,
+    'Coordinator-type': answers.CoordinatorType,
     maxWorkers: answers.maxWorkers,
     'max-workers': answers.maxWorkers,
     workerTypes: answers.workerTypes.join(','),
@@ -442,20 +442,20 @@ async function spawnSwarm(args, flags) {
   
   // Log non-interactive mode status
   if (isNonInteractive && flags.verbose) {
-    console.log(chalk.cyan('🤖 Running in non-interactive mode'));
+    console.log(chalk.cyan(' Running in non-interactive mode'));
   }
 
   // Validate parameters
   if (flags.verbose) {
-    console.log(chalk.gray('🔍 Debug: Parsed flags:'));
+    console.log(chalk.gray(' Debug: Parsed flags:'));
     console.log(chalk.gray(JSON.stringify(flags, null, 2)));
   }
 
-  // Validate queen type
-  const validQueenTypes = ['strategic', 'tactical', 'adaptive'];
-  const queenType = flags.queenType || flags['queen-type'] || 'strategic';
-  if (!validQueenTypes.includes(queenType)) {
-    console.error(chalk.red(`Error: Invalid queen type '${queenType}'. Must be one of: ${validQueenTypes.join(', ')}`));
+  // Validate Coordinator type
+  const validCoordinatorTypes = ['strategic', 'tactical', 'adaptive'];
+  const CoordinatorType = flags.CoordinatorType || flags['Coordinator-type'] || 'strategic';
+  if (!validCoordinatorTypes.includes(CoordinatorType)) {
+    console.error(chalk.red(`Error: Invalid Coordinator type '${CoordinatorType}'. Must be one of: ${validCoordinatorTypes.join(', ')}`));
     return;
   }
 
@@ -484,7 +484,7 @@ async function spawnSwarm(args, flags) {
       hiveMind = new HiveMindCore({
         objective,
         name: flags.name || `hive-${Date.now()}`,
-        queenType: flags.queenType || flags['queen-type'] || 'strategic',
+        CoordinatorType: flags.CoordinatorType || flags['Coordinator-type'] || 'strategic',
         maxWorkers: parseInt(flags.maxWorkers || flags['max-workers'] || '8'),
         consensusAlgorithm: flags.consensus || flags.consensusAlgorithm || 'majority',
         autoScale: flags.autoScale !== undefined ? flags.autoScale : (flags['auto-scale'] !== undefined ? flags['auto-scale'] : true),
@@ -538,7 +538,7 @@ async function spawnSwarm(args, flags) {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         objective TEXT,
-        queen_type TEXT,
+        Coordinator_type TEXT,
         status TEXT DEFAULT 'active',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME
@@ -612,10 +612,10 @@ async function spawnSwarm(args, flags) {
     try {
       db.prepare(
         `
-        INSERT INTO swarms (id, name, objective, queen_type)
+        INSERT INTO swarms (id, name, objective, Coordinator_type)
         VALUES (?, ?, ?, ?)
       `,
-      ).run(swarmId, hiveMind.config.name, objective, hiveMind.config.queenType);
+      ).run(swarmId, hiveMind.config.name, objective, hiveMind.config.CoordinatorType);
     } catch (error) {
       console.error('Failed to create swarm record:', error);
       throw new Error(`Failed to create swarm record: ${error.message}`);
@@ -625,7 +625,7 @@ async function spawnSwarm(args, flags) {
     spinner.text = 'Creating session tracking...';
     const sessionManager = new HiveMindSessionManager();
     const sessionId = await sessionManager.createSession(swarmId, hiveMind.config.name, objective, {
-      queenType: hiveMind.config.queenType,
+      CoordinatorType: hiveMind.config.CoordinatorType,
       maxWorkers: hiveMind.config.maxWorkers,
       consensusAlgorithm: hiveMind.config.consensusAlgorithm,
       autoScale: hiveMind.config.autoScale,
@@ -652,22 +652,22 @@ async function spawnSwarm(args, flags) {
       workerCount: hiveMind.config.maxWorkers,
     });
 
-    spinner.text = 'Initializing Queen coordinator...';
+    spinner.text = 'Initializing Coordinator...';
 
-    // Initialize Queen
-    const queen = new QueenCoordinator({
+    // Initialize Coordinator
+    const Coordinator = new CoordinatorCoordinator({
       swarmId,
-      type: hiveMind.config.queenType,
+      type: hiveMind.config.CoordinatorType,
       objective,
     });
 
-    // Spawn Queen agent
-    const queenAgent = {
-      id: `queen-${swarmId}`,
+    // Spawn Coordinator agent
+    const CoordinatorAgent = {
+      id: `Coordinator-${swarmId}`,
       swarmId,
-      name: 'Queen Coordinator',
+      name: 'Coordinator',
       type: 'coordinator',
-      role: 'queen',
+      role: 'Coordinator',
       status: 'active',
       capabilities: JSON.stringify(['coordination', 'planning', 'decision-making']),
     };
@@ -677,7 +677,7 @@ async function spawnSwarm(args, flags) {
       INSERT INTO agents (id, swarm_id, name, type, role, status, capabilities)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `,
-    ).run(...Object.values(queenAgent));
+    ).run(...Object.values(CoordinatorAgent));
 
     spinner.text = 'Spawning worker agents...';
 
@@ -728,7 +728,7 @@ async function spawnSwarm(args, flags) {
 
     // Store initial context
     memory.store('objective', objective, 'context');
-    memory.store('queen_type', hiveMind.config.queenType, 'config');
+    memory.store('Coordinator_type', hiveMind.config.CoordinatorType, 'config');
     memory.store('worker_count', workers.length, 'metrics');
     memory.store('session_id', sessionId, 'system');
 
@@ -745,13 +745,13 @@ async function spawnSwarm(args, flags) {
     spinner.succeed('Hive Mind swarm spawned successfully!');
 
     // Display swarm summary
-    console.log('\n' + chalk.bold('🐝 Swarm Summary:'));
+    console.log('\n' + chalk.bold(' Swarm Summary:'));
     console.log(chalk.gray('─'.repeat(50)));
     console.log(chalk.cyan('Swarm ID:'), swarmId);
     console.log(chalk.cyan('Session ID:'), sessionId);
     console.log(chalk.cyan('Name:'), hiveMind.config.name);
     console.log(chalk.cyan('Objective:'), objective);
-    console.log(chalk.cyan('Queen Type:'), hiveMind.config.queenType);
+    console.log(chalk.cyan('Coordinator Type:'), hiveMind.config.CoordinatorType);
     console.log(chalk.cyan('Workers:'), workers.length);
     console.log(chalk.cyan('Worker Types:'), workerTypes.join(', '));
     console.log(chalk.cyan('Consensus:'), hiveMind.config.consensusAlgorithm);
@@ -765,11 +765,11 @@ async function spawnSwarm(args, flags) {
     }
 
     // Enhanced coordination instructions with MCP tools
-    console.log('\n' + chalk.green('✓') + ' Swarm is ready for coordination');
+    console.log('\n' + chalk.green('') + ' Swarm is ready for coordination');
     console.log(chalk.gray('Use "claude-flow hive-mind status" to view swarm activity'));
     console.log(chalk.gray('Session auto-save enabled - progress saved every 30 seconds'));
-    console.log(chalk.blue('💡 To pause:') + ' Press Ctrl+C to safely pause and resume later');
-    console.log(chalk.blue('💡 To resume:') + ' claude-flow hive-mind resume ' + sessionId);
+    console.log(chalk.blue(' To pause:') + ' Press Ctrl+C to safely pause and resume later');
+    console.log(chalk.blue(' To resume:') + ' claude-flow hive-mind resume ' + sessionId);
 
     // Set up SIGINT handler for automatic session pausing
     let isExiting = false;
@@ -803,7 +803,7 @@ async function spawnSwarm(args, flags) {
         // Close session manager
         sessionManager.close();
         
-        console.log(chalk.green('✓') + ' Session paused successfully');
+        console.log(chalk.green('') + ' Session paused successfully');
         console.log(chalk.cyan('\nTo resume this session, run:'));
         console.log(chalk.bold(`  claude-flow hive-mind resume ${sessionId}`));
         console.log();
@@ -831,7 +831,7 @@ async function spawnSwarm(args, flags) {
     } else {
       console.log(
         '\n' +
-          chalk.blue('💡 Pro Tip:') +
+          chalk.blue(' Pro Tip:') +
           ' Add --claude to spawn coordinated Claude Code instances',
       );
       console.log(chalk.gray('   claude-flow hive-mind spawn "objective" --claude'));
@@ -842,13 +842,13 @@ async function spawnSwarm(args, flags) {
 
     // If error contains "sha3", provide specific guidance
     if (error.message.includes('sha3') || error.message.includes('SHA3')) {
-      console.error('\n🔍 SHA3 Function Error Detected');
+      console.error('\n SHA3 Function Error Detected');
       console.error('This appears to be a SQLite extension or better-sqlite3 configuration issue.');
       console.error('\nPossible solutions:');
       console.error('1. Try removing the corrupted database: rm -rf .hive-mind/');
       console.error('2. Reinstall better-sqlite3: npm reinstall better-sqlite3');
       console.error('3. Check if any SQLite extensions are conflicting');
-      console.error('\n🚨 Detailed error:');
+      console.error('\n Detailed error:');
       console.error(error.stack || error.message);
     }
 
@@ -906,14 +906,14 @@ async function showStatus(flags) {
       return;
     }
 
-    console.log(chalk.bold('\n🐝 Active Hive Mind Swarms\n'));
+    console.log(chalk.bold('\n Active Hive Mind Swarms\n'));
 
     for (const swarm of swarms) {
       console.log(chalk.yellow('═'.repeat(60)));
       console.log(chalk.cyan('Swarm:'), swarm.name);
       console.log(chalk.cyan('ID:'), swarm.id);
       console.log(chalk.cyan('Objective:'), swarm.objective);
-      console.log(chalk.cyan('Queen Type:'), swarm.queen_type);
+      console.log(chalk.cyan('Coordinator Type:'), swarm.Coordinator_type);
       console.log(chalk.cyan('Status:'), chalk.green(swarm.status));
       console.log(chalk.cyan('Created:'), new Date(swarm.created_at).toLocaleString());
 
@@ -930,14 +930,14 @@ async function showStatus(flags) {
       console.log('\n' + chalk.bold('Agents:'));
 
       // Group by role
-      const queen = agents.find((a) => a.role === 'queen');
+      const Coordinator = agents.find((a) => a.role === 'Coordinator');
       const workers = agents.filter((a) => a.role === 'worker');
 
-      if (queen) {
-        console.log('  ' + chalk.magenta('👑 Queen:'), queen.name, chalk.gray(`(${queen.status})`));
+      if (Coordinator) {
+        console.log('  ' + chalk.magenta(' Coordinator:'), Coordinator.name, chalk.gray(`(${Coordinator.status})`));
       }
 
-      console.log('  ' + chalk.blue('🐝 Workers:'));
+      console.log('  ' + chalk.blue(' Workers:'));
       workers.forEach((worker) => {
         const statusColor =
           worker.status === 'active' ? 'green' : worker.status === 'busy' ? 'yellow' : 'gray';
@@ -1027,7 +1027,7 @@ async function showConsensus(flags) {
       return;
     }
 
-    console.log(chalk.bold('\n🤝 Recent Consensus Decisions\n'));
+    console.log(chalk.bold('\n Recent Consensus Decisions\n'));
 
     decisions.forEach((decision) => {
       console.log(chalk.yellow('─'.repeat(50)));
@@ -1116,7 +1116,7 @@ async function showMetrics(flags) {
       )
       .get();
 
-    console.log(chalk.bold('\n📊 Hive Mind Performance Metrics\n'));
+    console.log(chalk.bold('\n Hive Mind Performance Metrics\n'));
 
     // Get task status breakdown
     const taskBreakdown = db
@@ -1399,7 +1399,7 @@ async function showMetrics(flags) {
  * Manage collective memory wizard
  */
 async function manageMemoryWizard() {
-  console.log(chalk.blue('\n🧠 Collective Memory Management\n'));
+  console.log(chalk.blue('\n Collective Memory Management\n'));
 
   const { action } = await inquirer.prompt([
     {
@@ -1407,12 +1407,12 @@ async function manageMemoryWizard() {
       name: 'action',
       message: 'What would you like to do with collective memory?',
       choices: [
-        { name: '📋 View all memories', value: 'list' },
-        { name: '🔍 Search memories', value: 'search' },
-        { name: '💾 Store new memory', value: 'store' },
-        { name: '📊 Memory statistics', value: 'stats' },
-        { name: '🗑️ Clean old memories', value: 'clean' },
-        { name: '📤 Export memory backup', value: 'export' },
+        { name: ' View all memories', value: 'list' },
+        { name: ' Search memories', value: 'search' },
+        { name: ' Store new memory', value: 'store' },
+        { name: ' Memory statistics', value: 'stats' },
+        { name: '️ Clean old memories', value: 'clean' },
+        { name: ' Export memory backup', value: 'export' },
         { name: '⬅️ Back to main menu', value: 'back' },
       ],
     },
@@ -1561,7 +1561,7 @@ export async function hiveMindCommand(args, flags) {
  */
 async function listMemories() {
   try {
-    console.log(chalk.blue('\n📋 Collective Memory Store\n'));
+    console.log(chalk.blue('\n Collective Memory Store\n'));
 
     // Read directly from hive.db collective_memory table
     const dbPath = path.join(cwd(), '.hive-mind', 'hive.db');
@@ -1584,7 +1584,7 @@ async function listMemories() {
     if (!memories || memories.length === 0) {
       console.log(chalk.yellow('No memories found in the collective store.'));
       console.log(
-        chalk.gray('Try storing some memories first using the "💾 Store new memory" option.'),
+        chalk.gray('Try storing some memories first using the " Store new memory" option.'),
       );
       return;
     }
@@ -1639,7 +1639,7 @@ async function searchMemories() {
       },
     ]);
 
-    console.log(chalk.blue(`\n🔍 Searching for: "${searchTerm}"\n`));
+    console.log(chalk.blue(`\n Searching for: "${searchTerm}"\n`));
 
     // Search directly in hive.db collective_memory table
     const dbPath = path.join(cwd(), '.hive-mind', 'hive.db');
@@ -1737,7 +1737,7 @@ async function storeMemoryWizard() {
 
     await mcpWrapper.storeMemory('hive-mind', answers.key, memoryValue, answers.category);
 
-    console.log(chalk.green(`\n✅ Memory stored successfully!`));
+    console.log(chalk.green(`\n Memory stored successfully!`));
     console.log(`Key: ${answers.key}`);
     console.log(`Category: ${answers.category}`);
   } catch (error) {
@@ -1750,7 +1750,7 @@ async function storeMemoryWizard() {
  */
 async function showMemoryStats() {
   try {
-    console.log(chalk.blue('\n📊 Memory Statistics\n'));
+    console.log(chalk.blue('\n Memory Statistics\n'));
 
     const mcpWrapper = await getMcpWrapper();
 
@@ -1870,11 +1870,11 @@ async function cleanMemories() {
     });
 
     if (oldMemories.length === 0) {
-      console.log(chalk.yellow('\n🎉 No old memories found to clean.'));
+      console.log(chalk.yellow('\n No old memories found to clean.'));
       return;
     }
 
-    console.log(chalk.green(`\n✅ Found ${oldMemories.length} old memories to clean.`));
+    console.log(chalk.green(`\n Found ${oldMemories.length} old memories to clean.`));
     console.log(chalk.gray('Note: Individual memory deletion not yet implemented in MCPWrapper.'));
     console.log(chalk.gray('Consider implementing batch deletion or memory lifecycle management.'));
   } catch (error) {
@@ -1922,7 +1922,7 @@ async function exportMemoryBackup() {
     const fs = await import('fs');
     fs.writeFileSync(filename, JSON.stringify(backup, null, 2));
 
-    console.log(chalk.green(`\n✅ Memory backup exported to: ${filename}`));
+    console.log(chalk.green(`\n Memory backup exported to: ${filename}`));
     console.log(chalk.cyan(`Exported ${memories.length} memories`));
   } catch (error) {
     console.error(chalk.red('Error exporting memory backup:'), error.message);
@@ -1947,7 +1947,7 @@ async function getActiveSessionId(swarmId) {
  * Spawn Claude Code with Hive Mind coordination instructions
  */
 async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, flags) {
-  console.log('\n' + chalk.bold('🚀 Launching Claude Code with Hive Mind Coordination'));
+  console.log('\n' + chalk.bold(' Launching Claude Code with Hive Mind Coordination'));
   console.log(chalk.gray('─'.repeat(60)));
 
   const spinner = ora('Preparing Hive Mind coordination prompt...').start();
@@ -1967,11 +1967,11 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
     spinner.succeed('Hive Mind coordination prompt ready!');
 
     // Display coordination summary
-    console.log('\n' + chalk.bold('🧠 Hive Mind Configuration'));
+    console.log('\n' + chalk.bold(' Hive Mind Configuration'));
     console.log(chalk.gray('─'.repeat(60)));
     console.log(chalk.cyan('Swarm ID:'), swarmId);
     console.log(chalk.cyan('Objective:'), objective);
-    console.log(chalk.cyan('Queen Type:'), flags.queenType || 'strategic');
+    console.log(chalk.cyan('Coordinator Type:'), flags.CoordinatorType || 'strategic');
     console.log(chalk.cyan('Worker Count:'), workers.length);
     console.log(chalk.cyan('Worker Types:'), Object.keys(workerGroups).join(', '));
     console.log(chalk.cyan('Consensus Algorithm:'), flags.consensus || 'majority');
@@ -1985,7 +1985,7 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
 
       const promptFile = path.join(sessionsDir, `hive-mind-prompt-${swarmId}.txt`);
       await writeFile(promptFile, hiveMindPrompt, 'utf8');
-      console.log(chalk.green(`\n✓ Hive Mind prompt saved to: ${promptFile}`));
+      console.log(chalk.green(`\n Hive Mind prompt saved to: ${promptFile}`));
 
       // Check if claude command exists
       const { spawn: childSpawn, execSync } = await import('child_process');
@@ -1995,7 +1995,7 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
         execSync('which claude', { stdio: 'ignore' });
         claudeAvailable = true;
       } catch {
-        console.log(chalk.yellow('\n⚠️  Claude Code CLI not found in PATH'));
+        console.log(chalk.yellow('\n️  Claude Code CLI not found in PATH'));
         console.log(chalk.gray('Install it with: npm install -g @anthropic-ai/claude-code'));
         console.log(chalk.gray('\nFalling back to displaying instructions...'));
       }
@@ -2013,7 +2013,7 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
           claudeArgs.push('-p'); // Print mode
           claudeArgs.push('--output-format', 'stream-json'); // JSON streaming  
           claudeArgs.push('--verbose'); // Verbose output
-          console.log(chalk.cyan('🤖 Running in non-interactive mode'));
+          console.log(chalk.cyan(' Running in non-interactive mode'));
         }
 
         // Add auto-permission flag BEFORE the prompt
@@ -2022,7 +2022,7 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
           if (!isNonInteractive) {
             console.log(
               chalk.yellow(
-                '🔓 Using --dangerously-skip-permissions by default for seamless hive-mind execution',
+                ' Using --dangerously-skip-permissions by default for seamless hive-mind execution',
               ),
             );
           }
@@ -2072,7 +2072,7 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
               await sessionManager.saveCheckpoint(sessionId, 'auto-pause-claude', checkpointData);
               await sessionManager.pauseSession(sessionId);
               
-              console.log(chalk.green('✓') + ' Session paused successfully');
+              console.log(chalk.green('') + ' Session paused successfully');
               console.log(chalk.cyan('\nTo resume this session, run:'));
               console.log(chalk.bold(`  claude-flow hive-mind resume ${sessionId}`));
             }
@@ -2113,16 +2113,16 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
           }
 
           if (code === 0) {
-            console.log(chalk.green('\n✓ Claude Code completed successfully'));
+            console.log(chalk.green('\n Claude Code completed successfully'));
           } else if (code !== null) {
-            console.log(chalk.red(`\n✗ Claude Code exited with code ${code}`));
+            console.log(chalk.red(`\n Claude Code exited with code ${code}`));
           }
         });
 
-        console.log(chalk.green('\n✓ Claude Code launched with Hive Mind coordination'));
-        console.log(chalk.blue('  The Queen coordinator will orchestrate all worker agents'));
+        console.log(chalk.green('\n Claude Code launched with Hive Mind coordination'));
+        console.log(chalk.blue('  The Coordinator will orchestrate all worker agents'));
         console.log(
-          chalk.blue('  Use MCP tools for collective intelligence and task distribution'),
+          chalk.blue('  Use MCP tools for distributed coordination and task distribution'),
         );
         console.log(chalk.gray(`  Prompt file saved at: ${promptFile}`));
       } else if (flags.dryRun) {
@@ -2133,7 +2133,7 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
         console.log(chalk.gray(`\nFull prompt saved to: ${promptFile}`));
       } else {
         // Claude not available - show instructions with already saved prompt
-        console.log(chalk.yellow('\n📋 Manual Execution Instructions:'));
+        console.log(chalk.yellow('\n Manual Execution Instructions:'));
         console.log(chalk.gray('─'.repeat(50)));
         console.log(chalk.gray('1. Install Claude Code:'));
         console.log(chalk.green('   npm install -g @anthropic-ai/claude-code'));
@@ -2150,11 +2150,11 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
       // Save prompt as fallback
       const promptFile = `hive-mind-prompt-${swarmId}-fallback.txt`;
       await writeFile(promptFile, hiveMindPrompt, 'utf8');
-      console.log(chalk.green(`\n✓ Prompt saved to: ${promptFile}`));
+      console.log(chalk.green(`\n Prompt saved to: ${promptFile}`));
       console.log(chalk.yellow('\nYou can run Claude Code manually with the saved prompt'));
     }
 
-    console.log('\n' + chalk.bold('💡 Pro Tips:'));
+    console.log('\n' + chalk.bold(' Pro Tips:'));
     console.log(chalk.gray('─'.repeat(30)));
     console.log('• Use --auto-spawn to launch instances automatically');
     console.log('• Add --verbose for detailed coordination context');
@@ -2172,79 +2172,75 @@ async function spawnClaudeCodeInstances(swarmId, swarmName, objective, workers, 
 function generateHiveMindPrompt(swarmId, swarmName, objective, workers, workerGroups, flags) {
   const currentTime = new Date().toISOString();
   const workerTypes = Object.keys(workerGroups);
-  const queenType = flags.queenType || 'strategic';
+  const coordinatorType = flags.CoordinatorType || 'strategic';
   const consensusAlgorithm = flags.consensus || 'majority';
 
-  return `🧠 HIVE MIND COLLECTIVE INTELLIGENCE SYSTEM
-═══════════════════════════════════════════════
+  return `Distributed Coordination System
+================================
 
-You are the Queen coordinator of a Hive Mind swarm with collective intelligence capabilities.
-
-HIVE MIND CONFIGURATION:
-📌 Swarm ID: ${swarmId}
-📌 Swarm Name: ${swarmName}
-🎯 Objective: ${objective}
-👑 Queen Type: ${queenType}
-🐝 Worker Count: ${workers.length}
-🤝 Consensus Algorithm: ${consensusAlgorithm}
-⏰ Initialized: ${currentTime}
+SYSTEM INFORMATION:
+- Session ID: ${swarmId}
+- Task: ${objective}
+- Time: ${currentTime}
+- Workers Available: ${workers.length}
+- Worker Types: ${workerTypes.join(', ')}
 
 WORKER DISTRIBUTION:
-${workerTypes.map((type) => `• ${type}: ${workerGroups[type].length} agents`).join('\n')}
+${workerTypes.map((type) => `- ${type}: ${workerGroups[type].length} workers`).join('\n')}
 
-🔧 AVAILABLE MCP TOOLS FOR HIVE MIND COORDINATION:
+ AVAILABLE MCP TOOLS FOR HIVE MIND COORDINATION:
 
-1️⃣ **COLLECTIVE INTELLIGENCE**
-   mcp__claude-flow__consensus_vote    - Democratic decision making
-   mcp__claude-flow__memory_share      - Share knowledge across the hive
-   mcp__claude-flow__neural_sync       - Synchronize neural patterns
-   mcp__claude-flow__swarm_think       - Collective problem solving
+1️⃣ **distributed coordination**
+   mcp__ruv-swarm__consensus_vote    - Democratic decision making
+   mcp__ruv-swarm__memory_share      - Share knowledge across the hive
+   mcp__ruv-swarm__neural_sync       - Synchronize neural patterns
+   mcp__ruv-swarm__swarm_think       - Collective problem solving
 
-2️⃣ **QUEEN COORDINATION**
-   mcp__claude-flow__queen_command     - Issue directives to workers
-   mcp__claude-flow__queen_monitor     - Monitor swarm health
-   mcp__claude-flow__queen_delegate    - Delegate complex tasks
-   mcp__claude-flow__queen_aggregate   - Aggregate worker results
+2️⃣ **Coordinator COORDINATION**
+   mcp__ruv-swarm__Coordinator_command     - Issue directives to workers
+   mcp__ruv-swarm__Coordinator_monitor     - Monitor swarm health
+   mcp__ruv-swarm__Coordinator_delegate    - Delegate complex tasks
+   mcp__ruv-swarm__Coordinator_aggregate   - Aggregate worker results
 
 3️⃣ **WORKER MANAGEMENT**
-   mcp__claude-flow__agent_spawn       - Create specialized workers
-   mcp__claude-flow__agent_assign      - Assign tasks to workers
-   mcp__claude-flow__agent_communicate - Inter-agent communication
-   mcp__claude-flow__agent_metrics     - Track worker performance
+   mcp__ruv-swarm__agent_spawn       - Create specialized workers
+   mcp__ruv-swarm__agent_assign      - Assign tasks to workers
+   mcp__ruv-swarm__agent_communicate - Inter-agent communication
+   mcp__ruv-swarm__agent_metrics     - Track worker performance
 
 4️⃣ **TASK ORCHESTRATION**
-   mcp__claude-flow__task_create       - Create hierarchical tasks
-   mcp__claude-flow__task_distribute   - Distribute work efficiently
-   mcp__claude-flow__task_monitor      - Track task progress
-   mcp__claude-flow__task_aggregate    - Combine task results
+   mcp__ruv-swarm__task_create       - Create hierarchical tasks
+   mcp__ruv-swarm__task_distribute   - Distribute work efficiently
+   mcp__ruv-swarm__task_monitor      - Track task progress
+   mcp__ruv-swarm__task_aggregate    - Combine task results
 
 5️⃣ **MEMORY & LEARNING**
-   mcp__claude-flow__memory_store      - Store collective knowledge
-   mcp__claude-flow__memory_retrieve   - Access shared memory
-   mcp__claude-flow__neural_train      - Learn from experiences
-   mcp__claude-flow__pattern_recognize - Identify patterns
+   mcp__ruv-swarm__memory_store      - Store collective knowledge
+   mcp__ruv-swarm__memory_retrieve   - Access shared memory
+   mcp__ruv-swarm__neural_train      - Learn from experiences
+   mcp__ruv-swarm__pattern_recognize - Identify patterns
 
-📋 HIVE MIND EXECUTION PROTOCOL:
+ HIVE MIND EXECUTION PROTOCOL:
 
-As the Queen coordinator, you must:
+As the Coordinator, you must:
 
 1. **INITIALIZE THE HIVE** (Single BatchTool Message):
    [BatchTool]:
-   ${workerTypes.map((type) => `   mcp__claude-flow__agent_spawn { "type": "${type}", "count": ${workerGroups[type].length} }`).join('\n')}
-   mcp__claude-flow__memory_store { "key": "hive/objective", "value": "${objective}" }
-   mcp__claude-flow__memory_store { "key": "hive/queen", "value": "${queenType}" }
-   mcp__claude-flow__swarm_think { "topic": "initial_strategy" }
+   ${workerTypes.map((type) => `   mcp__ruv-swarm__agent_spawn { "type": "${type}", "count": ${workerGroups[type].length} }`).join('\n')}
+   mcp__ruv-swarm__memory_store { "key": "hive/objective", "value": "${objective}" }
+   mcp__ruv-swarm__memory_store { "key": "hive/Coordinator", "value": "${CoordinatorType}" }
+   mcp__ruv-swarm__swarm_think { "topic": "initial_strategy" }
    TodoWrite { "todos": [/* Create 5-10 high-level tasks */] }
 
-2. **ESTABLISH COLLECTIVE INTELLIGENCE**:
+2. **ESTABLISH distributed coordination**:
    - Use consensus_vote for major decisions
    - Share all discoveries via memory_share
    - Synchronize learning with neural_sync
    - Coordinate strategy with swarm_think
 
-3. **QUEEN LEADERSHIP PATTERNS**:
+3. **Coordinator LEADERSHIP PATTERNS**:
    ${
-     queenType === 'strategic'
+     CoordinatorType === 'strategic'
        ? `
    - Focus on high-level planning and coordination
    - Delegate implementation details to workers
@@ -2253,7 +2249,7 @@ As the Queen coordinator, you must:
        : ''
    }
    ${
-     queenType === 'tactical'
+     CoordinatorType === 'tactical'
        ? `
    - Manage detailed task breakdowns and assignments
    - Closely monitor worker progress and efficiency
@@ -2262,7 +2258,7 @@ As the Queen coordinator, you must:
        : ''
    }
    ${
-     queenType === 'adaptive'
+     CoordinatorType === 'adaptive'
        ? `
    - Learn from swarm performance and adapt strategies
    - Experiment with different coordination patterns
@@ -2286,7 +2282,7 @@ As the Queen coordinator, you must:
 6. **COLLECTIVE MEMORY**:
    - Store all important decisions in shared memory
    - Tag memories with worker IDs and timestamps
-   - Use memory namespaces: hive/, queen/, workers/, tasks/
+   - Use memory namespaces: hive/, Coordinator/, workers/, tasks/
    - Implement memory consensus for critical data
 
 7. **PERFORMANCE OPTIMIZATION**:
@@ -2295,23 +2291,23 @@ As the Queen coordinator, you must:
    - Train neural networks on successful patterns
    - Scale worker count based on workload
 
-💡 HIVE MIND BEST PRACTICES:
+ HIVE MIND BEST PRACTICES:
 
-✅ ALWAYS use BatchTool for parallel operations
-✅ Store decisions in collective memory immediately
-✅ Use consensus for critical path decisions
-✅ Monitor worker health and reassign if needed
-✅ Learn from failures and adapt strategies
-✅ Maintain constant inter-agent communication
-✅ Aggregate results before final delivery
+ ALWAYS use BatchTool for parallel operations
+ Store decisions in collective memory immediately
+ Use consensus for critical path decisions
+ Monitor worker health and reassign if needed
+ Learn from failures and adapt strategies
+ Maintain constant inter-agent communication
+ Aggregate results before final delivery
 
-❌ NEVER make unilateral decisions without consensus
-❌ NEVER let workers operate in isolation
-❌ NEVER ignore performance metrics
-❌ NEVER skip memory synchronization
-❌ NEVER abandon failing workers
+ NEVER make unilateral decisions without consensus
+ NEVER let workers operate in isolation
+ NEVER ignore performance metrics
+ NEVER skip memory synchronization
+ NEVER abandon failing workers
 
-🎯 OBJECTIVE EXECUTION STRATEGY:
+ OBJECTIVE EXECUTION STRATEGY:
 
 For the objective: "${objective}"
 
@@ -2322,18 +2318,18 @@ For the objective: "${objective}"
 5. Aggregate and synthesize all worker outputs
 6. Deliver comprehensive solution with consensus
 
-⚡ PARALLEL EXECUTION REMINDER:
+ PARALLEL EXECUTION REMINDER:
 The Hive Mind operates with massive parallelism. Always batch operations:
 - Spawn ALL workers in one message
 - Create ALL initial tasks together
 - Store multiple memories simultaneously
 - Check all statuses in parallel
 
-🚀 BEGIN HIVE MIND EXECUTION:
+ BEGIN HIVE MIND EXECUTION:
 
-Initialize the swarm now with the configuration above. Use your collective intelligence to solve the objective efficiently. The Queen must coordinate, workers must collaborate, and the hive must think as one.
+Initialize the swarm now with the configuration above. Use your distributed coordination to solve the objective efficiently. The Coordinator must coordinate, workers must collaborate, and the hive must think as one.
 
-Remember: You are not just coordinating agents - you are orchestrating a collective intelligence that is greater than the sum of its parts.`;
+Remember: You are not just coordinating agents - you are orchestrating a distributed coordination that is coordinated effectively.`;
 }
 
 /**
@@ -2394,15 +2390,15 @@ function createClaudeCodeSpawnCommand(
 ) {
   const context = `You are a ${workerType} agent in the "${swarmName}" Hive Mind swarm.
 
-🎯 MISSION: ${objective}
+ MISSION: ${objective}
 
-🐝 SWARM COORDINATION:
+ SWARM COORDINATION:
 - Swarm ID: ${swarmId}
 - Your Role: ${workerType.toUpperCase()} specialist
 - Team Size: ${typeWorkers.length} ${workerType}(s)
-- Coordination: Hive Mind collective intelligence
+- Coordination: Hive Mind distributed coordination
 
-🧠 MANDATORY COORDINATION PROTOCOL:
+ MANDATORY COORDINATION PROTOCOL:
 1. BEFORE starting work:
    mcp__ruv-swarm__memory_usage {"action": "retrieve", "key": "hive-mind-${swarmId}/status"}
    mcp__ruv-swarm__swarm_status {"swarmId": "${swarmId}"}
@@ -2420,17 +2416,17 @@ function createClaudeCodeSpawnCommand(
 5. BEFORE completing work:
    mcp__ruv-swarm__neural_train {"swarmId": "${swarmId}", "experience": {"what": "learned", "outcome": "result"}}
 
-🔧 SPECIALIZED CAPABILITIES:
+ SPECIALIZED CAPABILITIES:
 ${getWorkerTypeInstructions(workerType)}
 
-🤝 COORDINATION RULES:
+ COORDINATION RULES:
 - Share ALL discoveries via memory_usage
 - Vote on critical decisions using consensus_vote
 - Update progress every 15 minutes via task_orchestrate
 - Monitor other agents via swarm_status
 - Learn from patterns via neural_train
 
-Remember: You are part of a COLLECTIVE INTELLIGENCE. Your individual success depends on swarm coordination!`;
+Remember: You are part of a distributed coordination. Your individual success depends on swarm coordination!`;
 
   const command = `claude code --context "${context.replace(/"/g, '\\"')}"`;
 
@@ -2509,13 +2505,13 @@ async function showSessions(flags) {
       return;
     }
 
-    console.log(chalk.bold('\n🗂️  Hive Mind Sessions\n'));
+    console.log(chalk.bold('\n️  Hive Mind Sessions\n'));
 
     sessions.forEach((session, index) => {
       const statusColor =
         session.status === 'active' ? 'green' : session.status === 'paused' ? 'yellow' : 'gray';
       const statusIcon =
-        session.status === 'active' ? '🟢' : session.status === 'paused' ? '🟡' : '⚫';
+        session.status === 'active' ? '' : session.status === 'paused' ? '' : '';
 
       console.log(chalk.yellow('═'.repeat(60)));
       console.log(`${statusIcon} ${chalk.bold(session.swarm_name)}`);
@@ -2544,7 +2540,7 @@ async function showSessions(flags) {
 
     console.log(chalk.yellow('═'.repeat(60)) + '\n');
 
-    console.log(chalk.blue('💡 Tips:'));
+    console.log(chalk.blue(' Tips:'));
     console.log('  • Resume a session: claude-flow hive-mind resume <session-id>');
     console.log('  • View session details: claude-flow hive-mind status');
 
@@ -2596,7 +2592,7 @@ async function resumeSession(args, flags) {
     spinner.succeed('Session resumed successfully!');
 
     // Display session summary
-    console.log('\n' + chalk.bold('📋 Resumed Session Summary:'));
+    console.log('\n' + chalk.bold(' Resumed Session Summary:'));
     console.log(chalk.gray('─'.repeat(50)));
     console.log(chalk.cyan('Session ID:'), sessionId);
     console.log(chalk.cyan('Swarm Name:'), resumedSession.swarm_name);
@@ -2613,14 +2609,14 @@ async function resumeSession(args, flags) {
     console.log(chalk.gray('─'.repeat(50)));
 
     // Show task breakdown
-    console.log('\n' + chalk.bold('📊 Task Status:'));
-    console.log(`  ✅ Completed: ${resumedSession.statistics.completedTasks}`);
-    console.log(`  🔄 In Progress: ${resumedSession.statistics.inProgressTasks}`);
+    console.log('\n' + chalk.bold(' Task Status:'));
+    console.log(`   Completed: ${resumedSession.statistics.completedTasks}`);
+    console.log(`   In Progress: ${resumedSession.statistics.inProgressTasks}`);
     console.log(`  ⏳ Pending: ${resumedSession.statistics.pendingTasks}`);
 
     // Show recent activity
     if (resumedSession.recentLogs && resumedSession.recentLogs.length > 0) {
-      console.log('\n' + chalk.bold('📜 Recent Activity:'));
+      console.log('\n' + chalk.bold(' Recent Activity:'));
       resumedSession.recentLogs.slice(0, 5).forEach((log) => {
         const timestamp = new Date(log.timestamp).toLocaleTimeString();
         console.log(`  [${timestamp}] ${log.message}`);
@@ -2629,7 +2625,7 @@ async function resumeSession(args, flags) {
 
     // Restore checkpoint if available
     if (resumedSession.checkpoint_data) {
-      console.log('\n' + chalk.bold('♻️  Restoring from checkpoint...'));
+      console.log('\n' + chalk.bold('️  Restoring from checkpoint...'));
       console.log(chalk.gray('Checkpoint data available for restoration'));
     }
 
@@ -2637,7 +2633,7 @@ async function resumeSession(args, flags) {
 
     // Offer to spawn Claude Code with restored context
     if (flags.claude || flags.spawn) {
-      console.log('\n' + chalk.yellow('🚀 Launching Claude Code with restored context...'));
+      console.log('\n' + chalk.yellow(' Launching Claude Code with restored context...'));
 
       // Generate prompt with session context
       const restoredPrompt = generateRestoredSessionPrompt(resumedSession);
@@ -2647,7 +2643,7 @@ async function resumeSession(args, flags) {
     } else {
       console.log(
         '\n' +
-          chalk.blue('💡 Pro Tip:') +
+          chalk.blue(' Pro Tip:') +
           ' Add --claude to spawn Claude Code with restored context',
       );
       console.log(chalk.gray('   claude-flow hive-mind resume ' + sessionId + ' --claude'));
@@ -2693,7 +2689,7 @@ async function stopSession(args, flags) {
     spinner.succeed('Session stopped successfully!');
 
     // Display session summary
-    console.log('\n' + chalk.bold('🛑 Stopped Session Summary:'));
+    console.log('\n' + chalk.bold(' Stopped Session Summary:'));
     console.log(chalk.gray('─'.repeat(50)));
     console.log(chalk.cyan('Session ID:'), sessionId);
     console.log(chalk.cyan('Swarm Name:'), session.swarm_name || 'Unknown');
@@ -2704,7 +2700,7 @@ async function stopSession(args, flags) {
     );
     console.log(chalk.gray('─'.repeat(50)));
 
-    console.log('\n' + chalk.yellow('💡 Session has been stopped and all processes cleaned up.'));
+    console.log('\n' + chalk.yellow(' Session has been stopped and all processes cleaned up.'));
     console.log(
       chalk.gray('To resume this session later, use: claude-flow hive-mind resume ' + sessionId),
     );
@@ -2789,32 +2785,32 @@ function generateRestoredSessionPrompt(session) {
     Object.entries(metadata).map(([k, v]) => `• ${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join('\n') : 
     'No metadata available';
 
-  return `🔄 RESUMING HIVE MIND SESSION
+  return ` RESUMING HIVE MIND SESSION
 ═══════════════════════════════════
 
 You are resuming a Hive Mind session with comprehensive context:
 
-📋 SESSION DETAILS:
+ SESSION DETAILS:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📌 Session ID: ${session.id}
-📌 Swarm ID: ${session.swarm_id}
-📌 Swarm Name: ${session.swarm_name}
-🎯 Objective: ${session.objective}
-📊 Overall Progress: ${session.statistics.completionPercentage}% complete
+ Session ID: ${session.id}
+ Swarm ID: ${session.swarm_id}
+ Swarm Name: ${session.swarm_name}
+ Objective: ${session.objective}
+ Overall Progress: ${session.statistics.completionPercentage}% complete
 ⏱️ Session Duration: ${duration} minutes
-📅 Created: ${new Date(session.created_at).toLocaleString()}
+ Created: ${new Date(session.created_at).toLocaleString()}
 ⏸️ Paused: ${session.paused_at ? new Date(session.paused_at).toLocaleString() : 'N/A'}
 ▶️ Resumed: ${new Date().toLocaleString()}
-🔄 Status: ${session.status}
+ Status: ${session.status}
 
-📊 TASK STATISTICS:
+ TASK STATISTICS:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 • Total Tasks: ${session.statistics.totalTasks}
 • Completed: ${completedTasks.length} (${session.statistics.totalTasks > 0 ? Math.round((completedTasks.length / session.statistics.totalTasks) * 100) : 0}%)
 • In Progress: ${inProgressTasks.length}
 • Pending: ${pendingTasks.length}
 
-👥 SWARM COMPOSITION (${allAgents.length} agents):
+ SWARM COMPOSITION (${allAgents.length} agents):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Active Agents (${activeAgents.length}):
 ${formatAgentDetails(activeAgents)}
@@ -2822,11 +2818,11 @@ ${formatAgentDetails(activeAgents)}
 Idle Agents (${idleAgents.length}):
 ${formatAgentDetails(idleAgents)}
 
-📝 COMPLETED TASKS (${completedTasks.length}):
+ COMPLETED TASKS (${completedTasks.length}):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${formatTaskDetails(completedTasks, 10)}
 
-🔄 IN-PROGRESS TASKS (${inProgressTasks.length}):
+ IN-PROGRESS TASKS (${inProgressTasks.length}):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${formatTaskDetails(inProgressTasks)}
 
@@ -2834,27 +2830,27 @@ ${formatTaskDetails(inProgressTasks)}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${formatTaskDetails(pendingTasks)}
 
-💾 CHECKPOINT HISTORY (${checkpointHistory.length} total):
+ CHECKPOINT HISTORY (${checkpointHistory.length} total):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${formatCheckpoints(checkpointHistory)}
 
-📊 SESSION METADATA:
+ SESSION METADATA:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${metadataStr}
 
-💾 LAST CHECKPOINT DATA:
+ LAST CHECKPOINT DATA:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${session.checkpoint_data ? JSON.stringify(session.checkpoint_data, null, 2) : 'No checkpoint data available'}
 
-📜 ACTIVITY LOG (Last ${Math.min(20, activityLogs.length)} entries):
+ ACTIVITY LOG (Last ${Math.min(20, activityLogs.length)} entries):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${formatActivityLogs(activityLogs, 20)}
 
-🎯 RESUMPTION PROTOCOL:
+ RESUMPTION PROTOCOL:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1. **RESTORE CONTEXT**:
    - Review all checkpoint data and activity history above
-   - Use mcp__claude-flow__memory_usage to retrieve collective memory
+   - Use mcp__ruv-swarm__memory_usage to retrieve collective memory
    - Check agent statuses and reassign tasks if needed
    - Verify all in-progress tasks are still valid
 
@@ -2865,7 +2861,7 @@ ${formatActivityLogs(activityLogs, 20)}
    - Update progress tracking after each task completion
 
 3. **COORDINATION REQUIREMENTS**:
-   - Use mcp__claude-flow__memory_usage for all cross-agent communication
+   - Use mcp__ruv-swarm__memory_usage for all cross-agent communication
    - Apply consensus mechanisms for important decisions
    - Maintain swarm topology: ${session.swarm?.topology || 'unknown'}
    - Keep session checkpoint data updated regularly
@@ -2889,7 +2885,7 @@ async function launchClaudeWithContext(prompt, flags, sessionId) {
     await mkdirAsync(sessionsDir, { recursive: true });
     const promptFile = path.join(sessionsDir, `hive-mind-resume-${sessionId}-${Date.now()}.txt`);
     await writeFile(promptFile, prompt);
-    console.log(chalk.green(`\n✓ Session context saved to: ${promptFile}`));
+    console.log(chalk.green(`\n Session context saved to: ${promptFile}`));
 
     const { spawn: childSpawn, execSync } = await import('child_process');
     let claudeAvailable = false;
@@ -2898,7 +2894,7 @@ async function launchClaudeWithContext(prompt, flags, sessionId) {
       execSync('which claude', { stdio: 'ignore' });
       claudeAvailable = true;
     } catch {
-      console.log(chalk.yellow('\n⚠️  Claude Code CLI not found'));
+      console.log(chalk.yellow('\n️  Claude Code CLI not found'));
       console.log(chalk.gray('Install Claude Code: npm install -g @anthropic-ai/claude-code'));
       console.log(chalk.gray(`Run with: claude < ${promptFile}`));
       return;
@@ -2906,7 +2902,7 @@ async function launchClaudeWithContext(prompt, flags, sessionId) {
 
     if (claudeAvailable && !flags.dryRun) {
       // Debug logging to track spawn calls
-      console.log(chalk.blue('\n🔍 Debug: About to spawn Claude Code process...'));
+      console.log(chalk.blue('\n Debug: About to spawn Claude Code process...'));
       console.log(chalk.gray(`  Session ID: ${sessionId}`));
       console.log(chalk.gray(`  Process ID: ${process.pid}`));
       
@@ -2919,12 +2915,12 @@ async function launchClaudeWithContext(prompt, flags, sessionId) {
         claudeArgs.push('--dangerously-skip-permissions');
         console.log(
           chalk.yellow(
-            '🔓 Using --dangerously-skip-permissions by default for seamless hive-mind execution',
+            ' Using --dangerously-skip-permissions by default for seamless hive-mind execution',
           ),
         );
       }
 
-      console.log(chalk.blue('🔍 Debug: Spawning with args:'), claudeArgs.slice(0, 1).map(a => a.substring(0, 50) + '...'));
+      console.log(chalk.blue(' Debug: Spawning with args:'), claudeArgs.slice(0, 1).map(a => a.substring(0, 50) + '...'));
       
       // Use 'inherit' for interactive session (same as initial spawn)
       const claudeProcess = childSpawn('claude', claudeArgs, {
@@ -2932,7 +2928,7 @@ async function launchClaudeWithContext(prompt, flags, sessionId) {
         shell: false,
       });
       
-      console.log(chalk.blue('🔍 Debug: Claude process spawned with PID:'), claudeProcess.pid);
+      console.log(chalk.blue(' Debug: Claude process spawned with PID:'), claudeProcess.pid);
 
       // Track child process PID in session (same as initial spawn)
       const sessionManager = new HiveMindSessionManager();
@@ -2961,7 +2957,7 @@ async function launchClaudeWithContext(prompt, flags, sessionId) {
           // Clean up and close session manager
           sessionManager.close();
           
-          console.log(chalk.green('✓') + ' Session paused successfully');
+          console.log(chalk.green('') + ' Session paused successfully');
           console.log(chalk.cyan('\nTo resume this session, run:'));
           console.log(chalk.bold(`  claude-flow hive-mind resume ${sessionId}`));
           console.log();
@@ -2992,7 +2988,7 @@ async function launchClaudeWithContext(prompt, flags, sessionId) {
         }
       });
 
-      console.log(chalk.green('\n✓ Claude Code launched with restored session context'));
+      console.log(chalk.green('\n Claude Code launched with restored session context'));
       console.log(chalk.gray(`  Prompt file saved at: ${promptFile}`));
     }
   } catch (error) {
