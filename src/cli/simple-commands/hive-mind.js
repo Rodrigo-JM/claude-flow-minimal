@@ -2219,7 +2219,8 @@ INSTRUCTIONS:
 Begin coordination for: ${objective}`;
 }
 
-   - Use consensus_vote for major decisions
+/**
+ * Get worker type instructions
    - Share all discoveries via memory_share
    - Synchronize learning with neural_sync
    - Coordinate strategy with swarm_think
