@@ -119,7 +119,7 @@ class ClaudeFlowMCPServer {
         },
       },
       agent_spawn: {
-        name: 'agent_spawn',
+        name: 'mcp__ruv-swarm__agent_spawn',
         description: 'Create specialized AI agents',
         inputSchema: {
           type: 'object',
