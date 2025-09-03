@@ -1394,7 +1394,6 @@ class RateLimiter {
 ### When to Use Which
 
 - **Use CLI (like claude-flow)**: Development environments, local tools, when Claude Code is already installed
-- **Use API**: Production servers, cloud deployments, when you need structured responses
 
 ## Conclusion
 
