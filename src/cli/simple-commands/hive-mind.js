@@ -2215,11 +2215,9 @@ INSTRUCTIONS:
    - Document decisions in shared memory
    - Verify all changes before reporting completion
    - Acknowledge when help is needed
-   mcp__ruv-swarm__memory_retrieve   - Access shared memory
-   mcp__ruv-swarm__neural_train      - Learn from experiences
-   mcp__ruv-swarm__pattern_recognize - Identify patterns
 
- HIVE MIND EXECUTION PROTOCOL:
+Begin coordination for: ${objective}`;
+}
 
 As the Coordinator, you must:
 
